@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mysotrot"
+version = "1.0.0"
+description = "Mysotrot — Standalone Local AI Music Studio powered by ACE-Step 1.5"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-multipart>=0.0.20",
+    "pyyaml>=6.0.2",
+    "typer>=0.15.0",
+    "soundfile>=0.13.1",
+    "numpy>=2.0.0",
+    "av>=14.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+mysotrot = "mysotrot.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mysotrot"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["data", "models", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

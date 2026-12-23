@@ -1,0 +1,30 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Portable runtime data, user tracks, state & heavy model weights
+data/
+models/
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.opus
+*.webm
+*.log
+
+# Secrets, local overrides & OS/IDE files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

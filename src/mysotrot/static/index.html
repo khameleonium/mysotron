@@ -1,0 +1,3432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mysotrot — Локальная студия генерации музыки (ACE-Step 1.5)</title>
+  <style>
+    :root {
+      /* Soft Studio Charcoal — calm, tactile, zero neon glare */
+      --bg: #13151a;
+      --surface-0: #181b22;
+      --panel: #1d212a;
+      --panel-2: #252a35;
+      --panel-hover: #2c3240;
+      --border: rgba(255, 255, 255, 0.068);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eceef2;
+      --text-soft: #cfd4de;
+      --muted: #8f96a6;
+      --accent: #6c7ee1;
+      --accent-soft: rgba(108, 126, 225, 0.14);
+      --accent-2: #4aa873;
+      --purple: #7d6ec9;
+      --purple-soft: rgba(125, 110, 201, 0.15);
+      --warn: #d49b4b;
+      --danger: #c85c5c;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.18);
+      --shadow-float: 0 18px 48px rgba(0, 0, 0, 0.45);
+      --grid-gap: 16px;
+      --container-max: 1180px;
+    }
+
+    /* Soft Warm Paper Light Theme */
+    body.theme-light {
+      --bg: #f3f2ee;
+      --surface-0: #eae8e1;
+      --panel: #fcfbf8;
+      --panel-2: #f0eee8;
+      --panel-hover: #e5e2da;
+      --border: rgba(31, 35, 43, 0.085);
+      --border-strong: rgba(31, 35, 43, 0.18);
+      --text: #1f232b;
+      --text-soft: #3a404d;
+      --muted: #676f7e;
+      --accent: #5566c9;
+      --accent-soft: rgba(85, 102, 201, 0.12);
+      --accent-2: #2f8a57;
+      --purple: #6b5cb8;
+      --purple-soft: rgba(107, 92, 184, 0.12);
+      --warn: #b87c24;
+      --danger: #be4444;
+      --shadow-card: 0 3px 14px rgba(31, 35, 43, 0.06);
+      --shadow-float: 0 16px 40px rgba(31, 35, 43, 0.16);
+    }
+    body.theme-light .app-bar,
+    body.theme-light .activity-bar { background: rgba(252, 251, 248, 0.94); }
+    body.theme-light .nav-btn.active { box-shadow: 0 2px 6px rgba(31, 35, 43, 0.08); }
+    body.theme-light .badge { color: #3f4fa8; }
+    body.theme-light .badge.ok { color: #216e43; }
+    body.theme-light .badge.warn { color: #946212; }
+    body.theme-light .badge.off { color: #a13434; }
+    body.theme-light .ok-msg { color: #216e43; }
+    body.theme-light .err-msg { color: #a13434; }
+    body.theme-light .builder-chip.active { color: #2d2360; }
+    body.theme-light .drawer-backdrop { background: rgba(31, 35, 43, 0.35); }
+    body.theme-light .meta-tag.seed { color: #43329a; }
+    body.theme-light #helpPopover { background: var(--panel); color: var(--text); }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
+
+    /* ================= LEFT-SIDEBAR STUDIO SHELL ================= */
+    .shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+    .app-bar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 232px;
+      flex: 0 0 232px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 12px;
+      background: var(--surface-0);
+      border-right: 1px solid var(--border);
+      z-index: 45;
+      transition: width 0.2s ease, flex-basis 0.2s ease, padding 0.2s ease;
+      overflow-y: auto;
+    }
+    body.sidebar-collapsed .app-bar {
+      width: 66px;
+      flex-basis: 66px;
+      padding: 14px 8px;
+    }
+    body.sidebar-collapsed .brand-text,
+    body.sidebar-collapsed .nav-label,
+    body.sidebar-collapsed .nav-count,
+    body.sidebar-collapsed .sidebar-foot-label { display: none !important; }
+    body.sidebar-collapsed .nav-btn,
+    body.sidebar-collapsed .sidebar-foot-btn {
+      justify-content: center;
+      padding: 9px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px 6px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .brand-sub { font-size: 0.7rem; color: var(--muted); }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      transition: background 0.14s, color 0.14s;
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); filter: none; }
+    .nav-btn.active {
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .nav-btn.accent-nav { color: #c7bef4; }
+    body.theme-light .nav-btn.accent-nav { color: var(--purple); }
+    .nav-count {
+      margin-left: auto;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sidebar-pill {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.73rem;
+      font-weight: 500;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      text-align: left;
+    }
+    .sidebar-pill:hover { border-color: var(--border-strong); color: var(--text); filter: none; }
+    .sidebar-foot-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+    }
+    .sidebar-foot-btn:hover { background: var(--panel-2); color: var(--text); filter: none; }
+
+    /* ================= WORKSPACE ================= */
+    .workspace-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 22px 32px 48px;
+      display: flex;
+      flex-direction: column;
+    }
+    .workspace-inner {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+    }
+    body.multi-grid-mode .workspace-inner { max-width: 100%; }
+
+    @media (max-width: 860px) {
+      .shell { flex-direction: column; }
+      .app-bar {
+        position: static;
+        height: auto;
+        width: 100% !important;
+        flex: 0 0 auto !important;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 14px;
+      }
+      .nav-group { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; }
+      .sidebar-foot { flex-direction: row; flex-wrap: wrap; margin-top: 0; }
+      .workspace-main { padding: 14px 12px 32px; }
+    }
+
+    /* ================= SLIM ACTIVITY & STOP BAR ================= */
+    .activity-bar {
+      display: none;
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 13px;
+      background: rgba(29, 33, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(125, 110, 201, 0.45);
+      box-shadow: var(--shadow-card);
+    }
+    .activity-bar.visible { display: flex; }
+    .prog-track {
+      height: 5px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+      width: min(380px, 65vw);
+    }
+    .prog-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      transition: width 0.3s ease;
+    }
+
+    /* ================= SUB-VIEW BAR (FOCUSED MODE) ================= */
+    .subview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .subview-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+    }
+    .subview-pill {
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    .subview-pill:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); filter: none; }
+    .subview-pill.active {
+      background: var(--panel);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    body.multi-grid-mode .subview-bar { display: none !important; }
+
+    /* ================= STUDIO GRID & CARDS ================= */
+    .studio-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: stretch;
+      gap: var(--grid-gap);
+    }
+    .block-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      min-width: 290px;
+      min-height: 220px;
+      flex: 0 1 calc(33.333% - (var(--grid-gap) * 2) / 3);
+      width: calc(33.333% - (var(--grid-gap) * 2) / 3);
+      resize: both;
+      overflow: auto;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .block-card:hover { border-color: var(--border-strong); }
+    .block-card.drag-over { border-color: var(--purple); box-shadow: 0 0 0 2px var(--purple-soft); }
+    body.multi-grid-mode .block-card[data-block-id="composer"]:not(.custom-sized) {
+      flex-basis: calc(40% - var(--grid-gap));
+      width: calc(40% - var(--grid-gap));
+    }
+    body.multi-grid-mode .block-card[data-block-id="styles"]:not(.custom-sized),
+    body.multi-grid-mode .block-card[data-block-id="gallery"]:not(.custom-sized) {
+      flex-basis: calc(30% - var(--grid-gap) / 2);
+      width: calc(30% - var(--grid-gap) / 2);
+    }
+    body.multi-grid-mode .block-card.custom-sized { flex: 0 0 auto !important; max-width: 100%; }
+
+    /* FOCUSED SINGLE-VIEW MODE (DEFAULT — ZERO FLEXBOX COLLAPSE OR OVERFLOW!) */
+    body:not(.multi-grid-mode) .studio-grid { display: block; }
+    body:not(.multi-grid-mode) .studio-grid > .block-card {
+      display: none !important;
+      width: 100% !important;
+      max-width: 960px !important;
+      margin: 0 auto !important;
+      resize: none !important;
+      overflow: visible !important;
+      min-height: auto !important;
+      height: auto !important;
+      padding: 24px 28px;
+      border-color: transparent;
+    }
+    body:not(.multi-grid-mode) .studio-grid > .block-card[data-block-id="styles"],
+    body:not(.multi-grid-mode) .studio-grid > .block-card[data-block-id="gallery"] {
+      max-width: 1120px !important;
+    }
+    body:not(.multi-grid-mode) .studio-grid > .block-card.subview-active {
+      display: flex !important;
+      animation: fadeIn 0.16s ease;
+    }
+    body:not(.multi-grid-mode) .block-card .drag-handle,
+    body:not(.multi-grid-mode) .block-card .card-expand-btn { display: none !important; }
+    body:not(.multi-grid-mode) .card-head {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    body:not(.multi-grid-mode) .card-head:has(.card-expand-btn) h2 { padding-right: 0; }
+    body:not(.multi-grid-mode) .block-card .card-body {
+      flex: 0 0 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+    body:not(.multi-grid-mode) .block-card .scroll-list {
+      flex: 0 0 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: visible !important;
+      resize: none !important;
+    }
+    body:not(.multi-grid-mode) #styleLibraryList {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      align-content: start;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 1220px) {
+      body.multi-grid-mode .block-card:not(.custom-sized) {
+        flex-basis: calc(50% - var(--grid-gap) / 2) !important;
+        width: calc(50% - var(--grid-gap) / 2) !important;
+      }
+    }
+    @media (max-width: 820px) {
+      body.multi-grid-mode .block-card {
+        flex-basis: 100% !important;
+        width: 100% !important;
+        resize: none;
+      }
+    }
+
+    .card-head {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      line-height: 1.3;
+    }
+    .card-head:has(.card-expand-btn) h2 { padding-right: 34px; }
+    .card-expand-btn {
+      position: absolute;
+      top: -2px;
+      right: 0;
+      padding: 4px 8px;
+      min-width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      font-size: 0.9rem;
+      user-select: none;
+      padding: 0 2px;
+    }
+    .drag-handle:hover { color: var(--text); }
+    .card-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .card-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .card-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    /* Dedicated bottom status bar inside cards */
+    .card-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .sb-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .sb-muted { color: var(--muted); font-size: 0.74rem; }
+
+    .scroll-list {
+      flex: 1 1 0;
+      min-height: 220px;
+      max-height: 68vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scroll-list.expanded,
+    body.multi-grid-mode .block-card.custom-sized .scroll-list { max-height: none; }
+
+    /* ================= SOFT FOLDS, TOOLBARS & COMPACT PILLS ================= */
+    .soft-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      margin-bottom: 5px;
+    }
+    .soft-toolbar-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .soft-fold {
+      display: none;
+      margin: 6px 0 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+    }
+    .soft-fold.open { display: block; animation: fadeIn 0.14s ease; }
+    button.soft-toggle {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border-radius: 999px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    button.soft-toggle:hover,
+    button.soft-toggle.active {
+      color: var(--text);
+      background: var(--panel-2);
+      border-color: var(--border-strong);
+      filter: none;
+    }
+    .compact-param-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .compact-param-pill:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--panel-2);
+      filter: none;
+    }
+
+    /* ================= CONTROLS & BUTTONS ================= */
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--radius-md);
+      background: var(--surface-0);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.87rem;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(108, 126, 225, 0.65);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    input[type="range"] { padding: 4px 0; background: transparent; border: none; box-shadow: none; accent-color: var(--purple); }
+    input[type="checkbox"] { width: auto; accent-color: var(--purple); cursor: pointer; }
+    textarea { resize: vertical; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .row > * { flex: 1; min-width: 115px; }
+    .small { font-size: 0.79rem; color: var(--muted); }
+
+    button, a.btn-link {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: #fff;
+      background: var(--accent);
+      transition: filter 0.14s, background 0.14s, border-color 0.14s, opacity 0.14s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled), a.btn-link:hover { filter: brightness(1.07); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+    button.purple { background: var(--purple); }
+    button.success { background: var(--accent-2); }
+    button.danger {
+      background: rgba(200, 92, 92, 0.16);
+      border-color: rgba(200, 92, 92, 0.4);
+      color: #f3a6a6;
+    }
+    button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; filter: none; }
+    button.secondary {
+      background: var(--panel-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover:not(:disabled) { background: var(--panel-hover); border-color: var(--border-strong); filter: none; }
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 0.79rem;
+    }
+    button.ghost:hover:not(:disabled) { color: var(--text); background: rgba(148, 163, 184, 0.09); border-color: var(--border-strong); filter: none; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: #a8b7f7;
+    }
+    .badge.ok { background: rgba(74, 168, 115, 0.16); color: #8ad6a9; }
+    .badge.warn { background: rgba(212, 155, 75, 0.16); color: #e8c284; }
+    .badge.off { background: rgba(200, 92, 92, 0.16); color: #f3a6a6; }
+
+    .ok-msg {
+      margin-top: 8px; padding: 8px 11px; border-radius: 10px; font-size: 0.8rem;
+      background: rgba(74, 168, 115, 0.12); border: 1px solid rgba(74, 168, 115, 0.3); color: #8ad6a9;
+    }
+    .err-msg {
+      margin-top: 8px; padding: 8px 11px; border-radius: 10px; font-size: 0.8rem;
+      background: rgba(200, 92, 92, 0.13); border: 1px solid rgba(200, 92, 92, 0.35); color: #f3a6a6;
+    }
+
+    /* ================= MODE TABS & QUICK TAGS ================= */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 12px;
+      background: var(--surface-0);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 620px) { .mode-tabs { grid-template-columns: repeat(2, 1fr); } }
+    .mode-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 8px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+    .mode-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); filter: none; }
+    .mode-btn.active {
+      background: var(--panel);
+      border-color: var(--border-strong);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .mode-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .tag-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mini-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mini-chip:hover { color: var(--text); border-color: var(--border-strong); background: var(--panel-2); filter: none; }
+
+    /* ================= STYLE LIBRARY & TRACK GALLERY ================= */
+    .cat-bar { display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0 12px; }
+    .cat-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .cat-chip:hover { color: var(--text); border-color: var(--border-strong); filter: none; }
+    .cat-chip.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+    .style-card, .track-card {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .style-card:hover, .track-card:hover { border-color: var(--border-strong); }
+    .style-card.selected { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple-soft); }
+    .style-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; }
+    .style-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; line-height: 1.45; }
+    .meta-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .meta-tag {
+      padding: 2px 7px; border-radius: 6px; font-size: 0.71rem;
+      background: var(--panel-2); color: var(--text-soft);
+    }
+    .meta-tag.seed { background: var(--purple-soft); color: #d5cef7; font-family: monospace; }
+    .card-btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .card-btn-row button { padding: 5px 10px; font-size: 0.76rem; }
+    .track-card audio { width: 100%; height: 36px; margin: 8px 0; border-radius: 8px; }
+    .recipe-details { margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
+    .recipe-details summary { cursor: pointer; user-select: none; }
+    .recipe-details pre {
+      white-space: pre-wrap; word-break: break-word; background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 9px; max-height: 200px; overflow-y: auto;
+      font-size: 0.73rem; color: var(--text-soft); margin-top: 6px;
+    }
+
+    /* Minimalist track kebab menu (⋯) */
+    .track-menu { position: relative; display: inline-block; }
+    .track-menu summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text-soft);
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.2;
+      user-select: none;
+    }
+    .track-menu summary::-webkit-details-marker { display: none; }
+    .track-menu summary:hover { border-color: var(--border-strong); color: var(--text); }
+    .track-menu-pop {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 30;
+      min-width: 195px;
+      padding: 6px;
+      border-radius: 11px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .track-menu-pop button,
+    .track-menu-pop a.btn-link {
+      justify-content: flex-start;
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: transparent;
+      border-color: transparent;
+      color: var(--text);
+    }
+    .track-menu-pop button:hover,
+    .track-menu-pop a.btn-link:hover { background: var(--panel-2); filter: none; }
+    .track-menu-pop button.danger-item { color: #e68a8a; }
+    .track-menu-pop button.danger-item:hover { background: rgba(200, 92, 92, 0.14); color: #fca5a5; }
+
+    /* ================= DRAWERS, SUB-TABS & CONSTRUCTOR ================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 14, 0.65);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: flex-end;
+      z-index: 90;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer-panel {
+      width: min(720px, 96vw);
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-float);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .drawer-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 16px 18px;
+    }
+    .drawer-section {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .drawer-section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .drawer-subtabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 4px;
+      margin-bottom: 12px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .drawer-subtab {
+      flex: 1 1 auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    .drawer-subtab:hover { color: var(--text); background: rgba(148, 163, 184, 0.08); filter: none; }
+    .drawer-subtab.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .builder-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-size: 0.77rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .builder-chip:hover { border-color: var(--purple); color: var(--text); filter: none; }
+    .builder-chip.active {
+      background: var(--purple-soft);
+      border-color: var(--purple);
+      color: #f3f0ff;
+    }
+    .builder-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 18px;
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+    .mode-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .mode-switch-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .mode-switch-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* ================= HELP TOOLTIP (?) ================= */
+    .help-q {
+      width: 16px; height: 16px; padding: 0; border-radius: 50%;
+      font-size: 0.66rem; font-weight: 700; line-height: 1;
+      background: var(--accent-soft); color: #a8b7f7;
+      border: 1px solid rgba(108, 126, 225, 0.35);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .help-q:hover { background: var(--accent); color: #fff; filter: none; }
+    #helpPopover {
+      position: fixed; z-index: 200; max-width: 340px; padding: 12px 14px;
+      border-radius: 12px; background: var(--panel); border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float); font-size: 0.8rem;
+      display: none; pointer-events: auto;
+    }
+    #helpPopover h4 { margin: 0 0 5px; font-size: 0.84rem; color: var(--text); }
+    #helpPopover p { margin: 0 0 5px; color: var(--text-soft); }
+    #helpPopover .ex { color: var(--accent); font-size: 0.75rem; }
+
+    /* ================= INTERACTIVE WAVEFORM AUDIO PLAYER ================= */
+    .wave-player {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .wave-player.playing { border-color: rgba(125, 110, 201, 0.55); }
+    .wp-main {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .wp-play {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--purple);
+      color: #fff;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .wp-play:hover { filter: brightness(1.1); }
+    .wp-wave-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 120px;
+      height: 52px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+    }
+    .wp-canvas {
+      width: 100%;
+      height: 52px;
+      display: block;
+      border-radius: 6px;
+    }
+    .wp-hover-tip {
+      position: absolute;
+      top: -22px;
+      transform: translateX(-50%);
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.7rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      pointer-events: none;
+      display: none;
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .wp-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .wp-time {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--text-soft);
+      font-size: 0.75rem;
+    }
+    .wp-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .wp-mini-btn {
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+      background: var(--surface-0);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .wp-mini-btn:hover { color: var(--text); border-color: var(--border-strong); filter: none; }
+    .wp-vol {
+      width: 60px;
+      padding: 0;
+      margin: 0;
+      accent-color: var(--purple);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- ==================== SLEEK COLLAPSIBLE LEFT SIDEBAR ==================== -->
+  <aside class="app-bar">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-logo">🎵</div>
+        <div class="brand-text">
+          <h1>Mysotrot</h1>
+          <div class="brand-sub">ACE-Step 1.5 Studio</div>
+        </div>
+      </div>
+      <button type="button" class="ghost" style="padding:4px 7px;font-size:0.8rem;" onclick="toggleSidebar()" title="Свернуть / развернуть меню">◧</button>
+    </div>
+
+    <nav class="nav-group" aria-label="Разделы студии">
+      <button type="button" id="nav-composer" class="nav-btn active" onclick="switchView('composer')">
+        <span>🎼</span><span class="nav-label">Композитор</span>
+      </button>
+      <button type="button" id="nav-styles" class="nav-btn" onclick="switchView('styles')">
+        <span>📚</span><span class="nav-label">Библиотека стилей</span>
+        <span id="navStylesCount" class="nav-count">49</span>
+      </button>
+      <button type="button" id="nav-gallery" class="nav-btn" onclick="switchView('gallery')">
+        <span>📀</span><span class="nav-label">Мои треки</span>
+        <span id="navTracksCount" class="nav-count">0</span>
+      </button>
+
+      <div class="nav-divider"></div>
+
+      <button type="button" class="nav-btn accent-nav" onclick="openStyleBuilder()">
+        <span>🧩</span><span class="nav-label">Конструктор стиля</span>
+      </button>
+      <button type="button" class="nav-btn" onclick="openDrawer('drawerAdvanced')">
+        <span>🎛️</span><span class="nav-label">Параметры и пресеты</span>
+      </button>
+      <button type="button" class="nav-btn" onclick="openSetupDrawer()">
+        <span>⚙️</span><span class="nav-label">Студия и VRAM</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button type="button" id="topGpuPill" class="sidebar-pill" onclick="openSetupDrawer()" title="Открыть Диспетчер VRAM и папок">🎮 GPU...</button>
+      <button type="button" class="sidebar-foot-btn" onclick="toggleTheme()" title="Переключить тему оформления"><span>🌗</span><span class="sidebar-foot-label">Светлая / Тёмная</span></button>
+      <button type="button" class="sidebar-foot-btn" onclick="toggleWorkspaceMode()" title="Переключить Фокус (1 экран) / Сетка (3 колонки)"><span>🎨</span><span class="sidebar-foot-label" id="wsModeLabel">Режим: Фокус</span></button>
+      <button type="button" class="sidebar-foot-btn" onclick="unloadVram('all')" title="Выгрузить модели из видеопамяти (ACE-Step + Ollama)"><span>🧹</span><span class="sidebar-foot-label">Очистить VRAM</span></button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="workspace-main">
+  <div class="workspace-inner">
+
+    <!-- SLIM LIVE ACTIVITY / STOP STRIP (HIDDEN WHEN IDLE) -->
+    <div id="activityBar" class="activity-bar">
+      <div>
+        <strong id="activityTitle">⏳ Генерация...</strong>
+        <div id="activityDetail" class="small"></div>
+        <div class="prog-track"><div id="activityProgFill" class="prog-fill"></div></div>
+      </div>
+      <button type="button" class="danger" onclick="cancelAllTasks()">⏹ СТОП</button>
+    </div>
+
+    <!-- SUB-VIEW BAR (FOCUSED MODE) -->
+    <div class="subview-bar">
+      <div class="subview-pills">
+        <button type="button" id="pill-composer" class="subview-pill active" onclick="switchView('composer')">🎼 Композитор</button>
+        <button type="button" id="pill-styles" class="subview-pill" onclick="switchView('styles')">📚 Библиотека стилей</button>
+        <button type="button" id="pill-gallery" class="subview-pill" onclick="switchView('gallery')">📀 Мои треки</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="purple" style="padding:6px 12px;font-size:0.8rem;" onclick="openStyleBuilder()" title="Собрать свой детальный стиль из жанров, вокала, дуэтов, хоров и инструментов">🧩 Конструктор стиля</button>
+      </div>
+    </div>
+
+    <!-- WORKSPACE CARDS (FOCUSED 1-AT-A-TIME OR 3-COLUMN STUDIO GRID) -->
+    <div class="studio-grid" id="studioGrid">
+
+      <!-- BLOCK 1: COMPOSER -->
+      <article class="block-card subview-active" data-block-id="composer">
+        <div class="card-head">
+          <h2><span class="drag-handle" title="Перетащи, чтобы поменять блоки местами">⋮⋮</span>🎼 Композитор</h2>
+          <div class="card-tools">
+            <button type="button" class="ghost" onclick="importRecipePrompt()" title="Восстановить трек по JSON-рецепту">📥 Рецепт</button>
+            <button type="button" class="ghost" onclick="openDrawer('drawerAdvanced')">🎛️ Параметры и пресеты</button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="mode-tabs">
+            <button type="button" id="modeBtn-create" class="mode-btn active" onclick="setMusicMode('create')">✨ Создать</button>
+            <button type="button" id="modeBtn-extend" class="mode-btn" onclick="setMusicMode('extend')">⏩ Продолжить</button>
+            <button type="button" id="modeBtn-repaint" class="mode-btn" onclick="setMusicMode('repaint')">🎨 Перерисовать</button>
+            <button type="button" id="modeBtn-cover" class="mode-btn" onclick="setMusicMode('cover')">🎭 Кавер</button>
+          </div>
+
+          <!-- Source Audio Panel (Extend / Repaint / Cover) -->
+          <div id="srcAudioPanel" class="mode-box" style="display:none;">
+            <div style="font-weight:700;font-size:0.82rem;margin-bottom:6px;" id="srcPanelTitle">Исходный трек</div>
+            <div class="row">
+              <div>
+                <label for="musicSrcTrack" style="margin-top:0;">Трек из галереи</label>
+                <select id="musicSrcTrack" onchange="onSrcTrackChanged(); scheduleSaveState();"></select>
+              </div>
+              <div>
+                <label for="musicSrcFile" style="margin-top:0;">Или файл с ПК (MP3/WAV/FLAC/M4A/OGG)</label>
+                <input id="musicSrcFile" type="file" accept=".mp3,.wav,.flac,.ogg,.aac,.m4a,.opus,.wma,.webm,audio/*" onchange="onSrcFileChanged()" />
+              </div>
+            </div>
+            <audio id="srcAudioPreview" preload="metadata" style="display:none;"></audio>
+            <div id="srcAudioWaveWrap" style="display:none;margin-top:8px;"></div>
+
+            <div id="repaintPanel" style="display:none;margin-top:8px;">
+              <div class="small" id="repaintHint" style="margin-bottom:4px;">Останови плеер на нужной секунде и нажми «Старт = плеер».</div>
+              <div class="row">
+                <div>
+                  <label for="musicRepaintStart">От (сек) <button type="button" class="help-q" data-help="repaint_start">?</button></label>
+                  <input id="musicRepaintStart" type="number" step="0.5" value="140" oninput="scheduleSaveState()" />
+                </div>
+                <div>
+                  <label for="musicRepaintEnd">До (сек) <button type="button" class="help-q" data-help="repaint_end">?</button></label>
+                  <input id="musicRepaintEnd" type="number" step="0.5" value="230" oninput="scheduleSaveState()" />
+                </div>
+                <div style="flex:0 0 auto;">
+                  <button type="button" class="secondary" onclick="setRepaintStartFromPlayer()">⏱ Старт = плеер</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="coverPanel" style="display:none;margin-top:8px;">
+              <div class="row">
+                <div>
+                  <label for="musicCoverType">Режим кавера <button type="button" class="help-q" data-help="cover_type">?</button></label>
+                  <select id="musicCoverType" onchange="scheduleSaveState()">
+                    <option value="cover">🎭 Классический кавер (сильное изменение стиля)</option>
+                    <option value="cover-nofsq">🎯 Точный ремикс (cover-nofsq, бережёт мелодию)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="musicCoverStrength">Сходство с оригиналом (0–1)</label>
+                  <input id="musicCoverStrength" type="number" min="0" max="1" step="0.05" value="0.8" oninput="scheduleSaveState()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div style="flex:1.5;">
+              <label for="musicTitle" style="margin-top:0;">Название трека</label>
+              <input id="musicTitle" value="Неон и дождь" oninput="scheduleSaveState()" />
+            </div>
+            <div>
+              <label for="musicLang" style="margin-top:0;">Язык вокала <button type="button" class="help-q" data-help="language">?</button></label>
+              <select id="musicLang" onchange="scheduleSaveState()"></select>
+            </div>
+          </div>
+
+          <!-- Style Prompt with prominent Constructor access -->
+          <div class="soft-toolbar">
+            <label for="musicPrompt" style="margin:0;">Стиль, жанр, вокал и инструменты <button type="button" class="help-q" data-help="prompt">?</button></label>
+            <div class="soft-toolbar-actions">
+              <button type="button" class="soft-toggle" onclick="switchView('styles')">📚 Библиотека стилей</button>
+              <button type="button" class="purple" style="padding:4px 11px;font-size:0.75rem;border-radius:999px;" onclick="openStyleBuilder()">🧩 Конструктор стиля</button>
+            </div>
+          </div>
+          <textarea id="musicPrompt" style="min-height:68px;" oninput="scheduleSaveState()">atmospheric 80s synthwave rock, strictly clean emotional melancholic male baritone-tenor vocals throughout with clear articulation, crunchy electric rhythm guitars, pulsing Juno analog synth arpeggios, punchy gated-reverb rock drums, neon rain midnight mood</textarea>
+
+          <!-- Lyrics with collapsible optional panels -->
+          <div class="soft-toolbar">
+            <label for="musicLyrics" style="margin:0;">Текст песни и вокальные теги</label>
+            <div class="soft-toolbar-actions">
+              <button type="button" class="soft-toggle" onclick="toggleSoftFold('composerAiFold', this)">✨ ИИ-поэт</button>
+              <button type="button" class="soft-toggle" onclick="toggleSoftFold('composerTagsFold', this)">🏷 Теги</button>
+              <button type="button" id="refFoldBtn" class="soft-toggle" onclick="toggleSoftFold('composerRefFold', this)">🎧 Референс</button>
+              <button type="button" class="soft-toggle" onclick="document.getElementById('musicLyrics').value=''; scheduleSaveState();" title="Очистить текст (для инструментала)">✕</button>
+            </div>
+          </div>
+
+          <div id="composerAiFold" class="soft-fold">
+            <div class="row">
+              <div style="flex:2;">
+                <label for="musicIdea" style="margin-top:0;">Идея песни для ИИ-поэта (Ollama)</label>
+                <input id="musicIdea" placeholder="напр.: шторм в северных скалах и неукротимая воля" oninput="scheduleSaveState()" />
+              </div>
+              <div style="flex:1;min-width:115px;">
+                <label for="lyricsLang" style="margin-top:0;">Язык текста</label>
+                <select id="lyricsLang" onchange="scheduleSaveState()">
+                  <option value="auto">Авто</option>
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                  <option value="ja">Japanese</option>
+                  <option value="de">Deutsch</option>
+                  <option value="es">Español</option>
+                  <option value="fr">Français</option>
+                </select>
+              </div>
+              <div style="flex:0 0 auto;">
+                <button type="button" id="lyricsBtn" class="secondary" onclick="generateLyricsAI()">✨ Сочинить</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="composerTagsFold" class="soft-fold">
+            <div class="tag-chips">
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[verse]')">+ [verse]</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[chorus]')">+ [chorus]</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[bridge]')">+ [bridge]</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[guitar solo]')">+ [guitar solo]</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[outro]')">+ [outro]</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[verse - harsh guttural death growl]')">💀 гроул</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[chorus - clean deep male baritone]')">🎤 баритон</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[verse - clean operatic female soprano]')">👑 сопрано</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[chorus - solemn gregorian male choir]')">⛪ хорал</button>
+              <button type="button" class="mini-chip" onclick="insertLyricTag('[chorus - haunting childrens choir]')">👻 детский хор</button>
+            </div>
+          </div>
+
+          <div id="composerRefFold" class="soft-fold">
+            <div class="small" style="margin-bottom:6px;">Референс звучания / вокала (15–30 сек — идеально для точного тембра или гроула):</div>
+            <div class="row">
+              <div>
+                <label for="musicRefTrack" style="margin-top:0;">Из галереи</label>
+                <select id="musicRefTrack" onchange="scheduleSaveState()"></select>
+              </div>
+              <div>
+                <label for="musicRefFile" style="margin-top:0;">Или аудиофайл с ПК</label>
+                <input id="musicRefFile" type="file" accept=".mp3,.wav,.flac,.ogg,.aac,.m4a,.opus,.wma,.webm,audio/*" />
+              </div>
+            </div>
+          </div>
+
+          <textarea id="musicLyrics" style="min-height:175px;" oninput="scheduleSaveState()">[intro]
+
+[verse]
+Огни витрин в стекле машин,
+И дождь стучит по мостовой.
+В наушниках шумит эфир,
+И город дышит тишиной.
+
+[chorus]
+Летим сквозь ночь, сквозь синий свет,
+Где завтра ждёт другой рассвет!
+И ритм в груди сильнее бьёт,
+Дорога нас с тобой зовёт!</textarea>
+
+          <!-- Duration + Compact Quick-Params Summary Pill -->
+          <div class="row" style="margin-top:10px;align-items:center;">
+            <div style="flex:1.6;">
+              <label for="musicDur" style="margin-top:0;">Длительность: <strong id="musicDurVal" style="color:var(--text);">3:25 (205с)</strong> <button type="button" class="help-q" data-help="duration">?</button></label>
+              <input id="musicDur" type="range" min="15" max="240" step="5" value="205" oninput="updateDurLabel(this.value); scheduleSaveState();" />
+            </div>
+            <div style="flex:0 0 auto;">
+              <button type="button" id="musicQuickParamsPill" class="compact-param-pill" onclick="openDrawer('drawerAdvanced')" title="Нажми, чтобы изменить BPM, Guidance, Шаги, Thinking, Seed, тональность">
+                ⚙️ 118 BPM · 10 ш. · G:8.0 · Thinking
+              </button>
+            </div>
+          </div>
+
+          <div id="musicGenStatus"></div>
+          <div id="composerResultBox" style="display:none;margin-top:12px;"></div>
+        </div>
+
+        <div class="card-footer">
+          <div class="row" style="align-items:center;">
+            <button type="button" id="genMusicBtn" class="purple" style="flex:2;padding:11px 16px;font-size:0.9rem;" onclick="generateMusic()">🎵 Сгенерировать трек</button>
+            <button type="button" class="secondary" style="flex:0 0 auto;" onclick="openDrawer('drawerAdvanced')">🎛️ Seed и параметры</button>
+          </div>
+        </div>
+
+        <!-- DEDICATED BOTTOM STATUS BAR -->
+        <div class="card-statusbar">
+          <div class="sb-group">
+            <span id="musicEngineBadge" class="badge">Проверка...</span>
+            <span id="musicServerMsg" class="sb-muted"></span>
+          </div>
+          <div class="sb-group">
+            <button type="button" id="startMusicBtn" class="ghost" style="padding:3px 9px;font-size:0.74rem;" onclick="startAceStepServer()">⚡ Запустить ACE-Step</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- BLOCK 2: STYLE LIBRARY (49 STYLES) -->
+      <article class="block-card" data-block-id="styles">
+        <div class="card-head">
+          <h2><span class="drag-handle" title="Перетащи, чтобы поменять блоки местами">⋮⋮</span>📚 Библиотека стилей</h2>
+          <button type="button" class="ghost card-expand-btn" onclick="toggleExpand('styleLibraryList', this)" title="Развернуть / свернуть список">⤢</button>
+          <div class="card-tools">
+            <span id="styleCountBadge" class="badge">...</span>
+            <button type="button" class="purple" style="padding:5px 11px;font-size:0.78rem;" onclick="openStyleBuilder()">🧩 Конструктор стиля</button>
+            <button type="button" class="ghost" onclick="mixRandomStyles()">🎲 Случайный микс</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <input id="styleSearch" placeholder="🔍 Поиск: HIM, гроул, блэк, дуэт, хорал, детский хор, гусли, синтвейв..." oninput="renderStyleLibrary()" />
+          <div id="styleCategories" class="cat-bar"></div>
+          <div id="styleLibraryList" class="scroll-list">Загрузка стилей...</div>
+        </div>
+      </article>
+
+      <!-- BLOCK 3: TRACK GALLERY -->
+      <article class="block-card" data-block-id="gallery">
+        <div class="card-head">
+          <h2><span class="drag-handle" title="Перетащи, чтобы поменять блоки местами">⋮⋮</span>📀 Мои треки</h2>
+          <button type="button" class="ghost card-expand-btn" onclick="toggleExpand('tracksList', this)" title="Развернуть / свернуть список">⤢</button>
+          <div class="card-tools">
+            <span id="trackCountBadge" class="badge">0 треков</span>
+            <button type="button" class="ghost" onclick="openFolder('music')" title="Открыть папку с готовыми треками data/music/">📂 Папка</button>
+            <button type="button" class="ghost" onclick="openFolder('acestep_outputs')" title="Открыть кэш временных файлов ACE-Step">🧹 Кэш</button>
+            <button type="button" class="ghost" onclick="refreshAll()" title="Обновить">↻</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="tracksList" class="scroll-list">Загрузка треков...</div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+  </main>
+</div>
+
+<!-- ==================== DRAWER 1: 5-TAB STYLE PROMPT CONSTRUCTOR ==================== -->
+<div id="drawerBuilder" class="drawer-backdrop" onclick="if (event.target === this) closeAllDrawers();">
+  <aside class="drawer-panel" role="dialog" aria-label="Конструктор стиля и промпта">
+    <div class="drawer-head">
+      <h2>🧩 Конструктор стиля (ACE-Step 1.5)</h2>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="secondary" style="padding:5px 10px;font-size:0.78rem;" onclick="randomizeBuilder()">🎲 Случайная смесь</button>
+        <button type="button" class="ghost" onclick="resetBuilder()">↺ Сброс</button>
+        <button type="button" class="ghost" onclick="closeAllDrawers()">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="small" style="margin-bottom:8px;">
+        Отмечай 1–3 жанра (несколько автоматически создают кроссовер), вокалы/дуэты/хоры, строгость вокала, инструменты и звук. Промпт и оптимальные параметры (BPM, Guidance, Шаги, Thinking) соберутся сами.
+      </div>
+      <div class="drawer-subtabs" id="builderTabs">
+        <button type="button" class="drawer-subtab active" data-btab="genres" onclick="setBuilderTab('genres')">🎸 Жанры</button>
+        <button type="button" class="drawer-subtab" data-btab="vocals" onclick="setBuilderTab('vocals')">🎤 Вокал</button>
+        <button type="button" class="drawer-subtab" data-btab="instruments" onclick="setBuilderTab('instruments')">🎻 Инструменты</button>
+        <button type="button" class="drawer-subtab" data-btab="sound" onclick="setBuilderTab('sound')">🌑 Звук и темп</button>
+        <button type="button" class="drawer-subtab" data-btab="all" onclick="setBuilderTab('all')">🔍 Все</button>
+      </div>
+      <input id="builderSearch" placeholder="🔍 Поиск по всем 130+ вариантам (гроул, дуэт, орган, хор, HIM, гусли, бластбит...)" oninput="renderBuilderBody()" style="margin-bottom:10px;" />
+      <div id="builderSections">Загрузка...</div>
+    </div>
+    <div class="builder-footer">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <span class="small" style="font-weight:700;color:var(--text);">Собранный промпт:</span>
+        <div id="builderBadges" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+      </div>
+      <textarea id="builderPreview" style="min-height:66px;max-height:130px;font-size:0.8rem;margin-bottom:8px;" placeholder="Выбери параметры выше..."></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="purple" style="flex:1.5;" onclick="applyBuilder(false)">✨ Применить промпт и параметры</button>
+        <button type="button" class="secondary" style="flex:1;" onclick="applyBuilder(true)">➕ Добавить к текущему</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ==================== DRAWER 2: 3-TAB ADVANCED PARAMS & PRESETS ==================== -->
+<div id="drawerAdvanced" class="drawer-backdrop" onclick="if (event.target === this) closeAllDrawers();">
+  <aside class="drawer-panel" style="max-width:520px;" role="dialog" aria-label="Тонкие параметры и пресеты">
+    <div class="drawer-head">
+      <h2>🎛️ Параметры и Пресеты</h2>
+      <button type="button" class="ghost" onclick="closeAllDrawers()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-subtabs">
+        <button type="button" id="advTab-sound" class="drawer-subtab active" onclick="setAdvTab('sound')">🎚️ Звук</button>
+        <button type="button" id="advTab-grid" class="drawer-subtab" onclick="setAdvTab('grid')">🌱 Seed и сетка</button>
+        <button type="button" id="advTab-presets" class="drawer-subtab" onclick="setAdvTab('presets')">💾 Пресеты</button>
+      </div>
+
+      <!-- TAB 1: SOUND & DIFFUSION -->
+      <div id="advPane-sound">
+        <div class="drawer-section">
+          <div class="drawer-section-title">🎵 Основные параметры генерации</div>
+          <div class="row">
+            <div>
+              <label for="musicBpm" style="margin-top:0;">BPM <button type="button" class="help-q" data-help="bpm">?</button></label>
+              <input id="musicBpm" type="number" min="30" max="300" value="118" oninput="updateQuickParamsPill(); scheduleSaveState();" />
+            </div>
+            <div>
+              <label for="musicGuidance" style="margin-top:0;">Guidance <button type="button" class="help-q" data-help="guidance">?</button></label>
+              <input id="musicGuidance" type="number" min="1" max="15" step="0.5" value="8.0" oninput="updateQuickParamsPill(); scheduleSaveState();" />
+            </div>
+            <div>
+              <label for="musicSteps" style="margin-top:0;">Шаги <button type="button" class="help-q" data-help="steps">?</button></label>
+              <input id="musicSteps" type="number" min="4" max="40" value="10" oninput="updateQuickParamsPill(); scheduleSaveState();" />
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <label style="margin:0;cursor:pointer;color:var(--text-soft);">
+              <input id="musicThinking" type="checkbox" checked onchange="updateQuickParamsPill(); scheduleSaveState();" />
+              <span>5Hz LM Thinking (планировщик структуры и мелодии)</span>
+              <button type="button" class="help-q" data-help="thinking">?</button>
+            </label>
+            <label style="margin:0;cursor:pointer;color:var(--text-soft);">
+              <input id="musicUseCotCaption" type="checkbox" onchange="scheduleSaveState()" />
+              <span>Разрешить CoT переписывать описание стиля</span>
+            </label>
+            <label style="margin:0;cursor:pointer;color:var(--text-soft);">
+              <input id="musicAutoUnloadOllama" type="checkbox" checked onchange="scheduleSaveState()" />
+              <span>Автовыгрузка Ollama перед генерацией (экономия VRAM)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">🔬 Диффузия и языковая модель</div>
+          <div class="row">
+            <div>
+              <label for="musicInferMethod" style="margin-top:0;">Метод <button type="button" class="help-q" data-help="infer">?</button></label>
+              <select id="musicInferMethod" onchange="scheduleSaveState()">
+                <option value="ode">ODE (чёткий, воспроизводимый)</option>
+                <option value="sde">SDE (живой, вариативный)</option>
+              </select>
+            </div>
+            <div>
+              <label for="musicShift" style="margin-top:0;">Shift (1–5) <button type="button" class="help-q" data-help="shift">?</button></label>
+              <input id="musicShift" type="number" min="1" max="5" step="0.5" value="3.0" oninput="scheduleSaveState()" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="musicLmTemp">LM Temperature</label>
+              <input id="musicLmTemp" type="number" min="0.1" max="2.0" step="0.05" value="0.85" oninput="scheduleSaveState()" />
+            </div>
+            <div>
+              <label for="musicLmCfg">LM CFG Scale</label>
+              <input id="musicLmCfg" type="number" min="1.0" max="6.0" step="0.2" value="2.0" oninput="scheduleSaveState()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SEED, GRID & REPAINT -->
+      <div id="advPane-grid" style="display:none;">
+        <div class="drawer-section">
+          <div class="drawer-section-title">🌱 Воспроизводимость и музыкальная сетка</div>
+          <div class="row">
+            <div>
+              <label for="musicSeed" style="margin-top:0;">Seed (пусто = случайный) <button type="button" class="help-q" data-help="seed">?</button></label>
+              <input id="musicSeed" type="number" placeholder="авто" oninput="updateQuickParamsPill(); scheduleSaveState();" />
+            </div>
+            <div>
+              <label for="musicKeyScale" style="margin-top:0;">Тональность</label>
+              <select id="musicKeyScale" onchange="scheduleSaveState()">
+                <option value="">Авто</option>
+                <option value="A minor">A minor (Ля минор)</option>
+                <option value="D minor">D minor (Ре минор)</option>
+                <option value="E minor">E minor (Ми минор)</option>
+                <option value="C minor">C minor (До минор)</option>
+                <option value="F# minor">F# minor (Фа♯ минор)</option>
+                <option value="B minor">B minor (Си минор)</option>
+                <option value="C major">C major (До мажор)</option>
+                <option value="G major">G major (Соль мажор)</option>
+                <option value="D major">D major (Ре мажор)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="musicTimeSig">Размер</label>
+              <select id="musicTimeSig" onchange="scheduleSaveState()">
+                <option value="">Авто (4/4)</option>
+                <option value="4">4/4</option>
+                <option value="3">3/4 (Вальс)</option>
+                <option value="6">6/8</option>
+              </select>
+            </div>
+            <div>
+              <label for="musicBatchSize">Вариантов (Batch)</label>
+              <select id="musicBatchSize" onchange="scheduleSaveState()">
+                <option value="1">1 трек</option>
+                <option value="2">2 варианта</option>
+                <option value="3">3 варианта</option>
+                <option value="4">4 варианта</option>
+              </select>
+            </div>
+            <div>
+              <label for="musicFormat">Формат</label>
+              <select id="musicFormat" onchange="scheduleSaveState()">
+                <option value="mp3">MP3</option>
+                <option value="wav">WAV</option>
+                <option value="flac">FLAC</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">⏩ Тонкие настройки Продолжения / Кавера</div>
+          <div class="row">
+            <div>
+              <label for="musicRepaintMode" style="margin-top:0;">Режим стыковки</label>
+              <select id="musicRepaintMode" onchange="scheduleSaveState()">
+                <option value="balanced">Balanced (рекомендуется)</option>
+                <option value="conservative">Conservative (макс. верность)</option>
+                <option value="aggressive">Aggressive (сильные изменения)</option>
+              </select>
+            </div>
+            <div>
+              <label for="musicRepaintStrength" style="margin-top:0;">Сила перерисовки</label>
+              <input id="musicRepaintStrength" type="number" min="0" max="1" step="0.05" value="0.55" oninput="scheduleSaveState()" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="musicRepaintCrossfade">Кроссфейд (сек)</label>
+              <input id="musicRepaintCrossfade" type="number" min="0" max="5" step="0.05" value="0.25" oninput="scheduleSaveState()" />
+            </div>
+            <div>
+              <label for="musicCoverNoise">Шум кавера (0–1)</label>
+              <input id="musicCoverNoise" type="number" min="0" max="1" step="0.05" value="0.2" oninput="scheduleSaveState()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SAVED PRESETS -->
+      <div id="advPane-presets" style="display:none;">
+        <div class="drawer-section">
+          <div class="drawer-section-title">💾 Мои сохранённые пресеты</div>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="newPresetName" placeholder="Название пресета (напр.: Мой Black Metal)" />
+            <button type="button" class="success" style="flex:0 0 auto;" onclick="saveNamedPreset()">💾 Сохранить</button>
+          </div>
+          <div id="savedPresetsList" class="small">Пока нет сохранённых пресетов.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ==================== DRAWER 3: STUDIO, VRAM, FOLDERS & VIEW ==================== -->
+<div id="drawerSetup" class="drawer-backdrop" onclick="if (event.target === this) closeAllDrawers();">
+  <aside class="drawer-panel" style="max-width:520px;" role="dialog" aria-label="Студия, VRAM, папки и вид">
+    <div class="drawer-head">
+      <h2>⚙️ Студия, VRAM и Вид</h2>
+      <button type="button" class="ghost" onclick="closeAllDrawers()">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="drawer-section-title">🎨 Тема и режим рабочего пространства</div>
+        <div class="mode-switch-row" style="margin-bottom:8px;">
+          <button type="button" id="themeBtn-dark" class="mode-switch-btn active" onclick="setTheme('dark')">🌑 Мягкий графит</button>
+          <button type="button" id="themeBtn-light" class="mode-switch-btn" onclick="setTheme('light')">☀️ Светлая бумага</button>
+        </div>
+        <div class="mode-switch-row">
+          <button type="button" id="wsBtn-focus" class="mode-switch-btn active" onclick="setWorkspaceMode('focus')">🎯 Фокус (1 экран)</button>
+          <button type="button" id="wsBtn-studio" class="mode-switch-btn" onclick="setWorkspaceMode('studio')">🧱 Сетка (3 колонки)</button>
+        </div>
+        <div class="small" style="margin-top:8px;">
+          В режиме «Сетка» блоки можно перетаскивать за <code>⋮⋮</code> и растягивать за угол.
+        </div>
+        <button type="button" class="ghost" style="margin-top:8px;" onclick="resetLayout()">↺ Сбросить размеры и порядок сетки</button>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-title">⚡ Движок ACE-Step 1.5</div>
+        <div id="setupEngineInfo" class="small" style="margin-bottom:8px;">Загрузка...</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="success" onclick="startAceStepServer()">▶ Запустить</button>
+          <button type="button" class="danger" onclick="stopAceStepServer()">⏹ Остановить</button>
+          <button type="button" class="purple" id="installAceBtn" onclick="installAceStep()">🚀 Установить ACE-Step 1.5</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-title">🎮 Видеопамять (VRAM)</div>
+        <div id="setupVramInfo" class="small" style="margin-bottom:8px;">Загрузка...</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="secondary" onclick="unloadVram('acestep')">🧹 Выгрузить ACE-Step</button>
+          <button type="button" class="secondary" onclick="unloadVram('ollama')">🧹 Выгрузить Ollama</button>
+          <button type="button" class="danger" onclick="unloadVram('all')">🧹 Выгрузить всё</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <div class="drawer-section-title">📂 Каталоги и временные файлы</div>
+        <div id="storageFoldersList" class="small" style="margin-bottom:8px;">Загрузка...</div>
+        <button type="button" class="secondary" onclick="cleanTempStorage()">🧹 Очистить временные файлы ACE-Step</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- HELP POPOVER -->
+<div id="helpPopover"></div>
+
+<script>
+  let cachedStyles = [];
+  let cachedCategories = [];
+  let activeStyleCat = "all";
+  let selectedStyleId = null;
+  let cachedTracks = [];
+  let activeMode = "create";
+  let builderCatalog = null;
+  let activeBuilderTab = "genres";
+  let bootPollTimer = null;
+  let saveStateTimer = null;
+  let wasGenerating = false;
+  let preGenTrackIds = null;
+
+  const DEFAULT_UI_PREFS = {
+    uiVersion: 2,
+    theme: "dark",
+    workspaceMode: "focus",
+    sidebarCollapsed: false,
+    activeView: "composer",
+    order: ["composer", "styles", "gallery"],
+    sizes: {},
+  };
+  let uiPrefs = { ...DEFAULT_UI_PREFS, sizes: {} };
+  let isApplyingLayout = false;
+
+  const builderState = {
+    genres: new Set(),
+    subgenres: new Set(),
+    vocals: new Set(),
+    vocal_strictness: "strict_consistent",
+    instruments: new Set(),
+    moods: new Set(),
+    production: new Set(),
+    tempo_preset: "auto",
+  };
+
+  const HELP_TEXTS = {
+    duration: {
+      title: "Длительность трека (сек)",
+      desc: "Жёсткая длина готовой песни (от 15 до 240 сек). Для 1 куплета + припева ставь 40–60 сек, для полного текста на 3–4 минуты — 190–230 сек.",
+      ex: "Если текст длинный, а поставить 30 сек — модель начнёт тараторить или обрежет песню."
+    },
+    bpm: {
+      title: "Темп (BPM)",
+      desc: "Ударов в минуту. 75–95 — баллада/дум, 110–130 — рок/готика/синтвейв, 145–180 — быстрый метал и блэк-метал.",
+      ex: "HIM / Love Metal: 126 BPM · Black Metal: 170–176 BPM."
+    },
+    guidance: {
+      title: "Guidance Scale (сила следования промпту)",
+      desc: "Насколько строго модель держится за описание стиля и вокала. Выше — строже к промпту.",
+      ex: "Чистый вокал и рок: 7.5–8.5 · Постоянный жёсткий гроул/блэк-метал: 9.5–11.0."
+    },
+    steps: {
+      title: "Шаги диффузии (Steps)",
+      desc: "Количество итераций прорисовки звука. Для ACE-Step 1.5 Turbo оптимум 8–12 шагов (для сложного метала и дуэтов — 12–16).",
+      ex: "Больше шагов = чище детали, но чуть дольше генерация."
+    },
+    thinking: {
+      title: "Thinking (5Hz LM планировщик)",
+      desc: "Встроенная языковая модель заранее планирует структуру песни, гармонии и динамику.",
+      ex: "Для мелодичных треков и дуэтов — ВКЛ. Для максимально злого непрерывного гроула попробуй ВЫКЛ + Guidance 10."
+    },
+    prompt: {
+      title: "Детальный промпт стиля",
+      desc: "ACE-Step 1.5 лучше всего понимает подробные английские описания: жанр, точный тип вокала, инструменты, барабаны и сведение.",
+      ex: "Нажми «🧩 Конструктор стиля» — он соберёт идеальный промпт автоматически!"
+    },
+    language: {
+      title: "Язык вокала",
+      desc: "Автоопределение само распознаёт русский/английский по тексту. Для треков без голоса выбери «Инструментал».",
+      ex: ""
+    },
+    seed: {
+      title: "Seed (зерно генерации)",
+      desc: "Уникальное число, фиксирующее результат. С тем же seed, параметрами и текстом трек воспроизводится заново.",
+      ex: "Оставь пустым для случайного seed — он сохранится в карточке трека."
+    },
+    infer: {
+      title: "Метод диффузии (ODE / SDE)",
+      desc: "ODE — предсказуемый, чёткий и воспроизводимый по seed. SDE — более живой и стохастичный.",
+      ex: ""
+    },
+    shift: {
+      title: "Shift (1.0–5.0)",
+      desc: "Сдвиг расписания шума диффузии. Значение 3.0 оптимально для Turbo-модели.",
+      ex: ""
+    },
+    repaint_start: {
+      title: "От (секунда начала)",
+      desc: "С какой секунды перерисовывать или продолжать трек. Отрицательное значение (напр. -15) дописывает вступление перед треком!",
+      ex: ""
+    },
+    repaint_end: {
+      title: "До (секунда окончания)",
+      desc: "Если больше длины исходника — трек продлится до этой секунды (до 240с).",
+      ex: ""
+    },
+    cover_type: {
+      title: "Режим кавера",
+      desc: "Классический cover сильнее меняет аранжировку под новый жанр; cover-nofsq бережнее сохраняет исходную мелодию.",
+      ex: ""
+    }
+  };
+
+  const esc = (v) => String(v ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function formatMinSec(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+
+  function updateDurLabel(val) {
+    const el = document.getElementById("musicDurVal");
+    if (el) el.textContent = `${formatMinSec(val)} (${val}с)`;
+  }
+
+  function updateQuickParamsPill() {
+    const pill = document.getElementById("musicQuickParamsPill");
+    if (!pill) return;
+    const bpm = (document.getElementById("musicBpm")?.value || "").trim() || "авто";
+    const steps = document.getElementById("musicSteps")?.value || "10";
+    const guid = document.getElementById("musicGuidance")?.value || "8.0";
+    const think = document.getElementById("musicThinking")?.checked ? " · Thinking" : "";
+    const seed = (document.getElementById("musicSeed")?.value || "").trim();
+    const seedTxt = seed ? ` · seed ${seed}` : "";
+    pill.textContent = `⚙️ ${bpm} BPM · ${steps} ш. · G:${guid}${think}${seedTxt}`;
+  }
+
+  function openDrawer(id) {
+    closeAllDrawers();
+    document.getElementById(id)?.classList.add("open");
+  }
+  function closeAllDrawers() {
+    document.querySelectorAll(".drawer-backdrop.open").forEach(d => d.classList.remove("open"));
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllDrawers(); });
+  document.addEventListener("click", (ev) => {
+    document.querySelectorAll("details.track-menu[open]").forEach(menu => {
+      if (!menu.contains(ev.target)) menu.open = false;
+    });
+  });
+
+  function toggleSoftFold(id, btn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isOpen = el.classList.toggle("open");
+    if (btn) btn.classList.toggle("active", isOpen);
+  }
+
+  function setAdvTab(tab) {
+    ["sound", "grid", "presets"].forEach(t => {
+      document.getElementById(`advTab-${t}`)?.classList.toggle("active", t === tab);
+      const pane = document.getElementById(`advPane-${t}`);
+      if (pane) pane.style.display = t === tab ? "block" : "none";
+    });
+  }
+
+  function setBuilderTab(tab) {
+    activeBuilderTab = tab;
+    document.querySelectorAll("#builderTabs .drawer-subtab").forEach(b => {
+      b.classList.toggle("active", b.dataset.btab === tab);
+    });
+    renderBuilderBody();
+  }
+
+  function toggleExpand(listId, btn) {
+    const el = document.getElementById(listId);
+    if (!el) return;
+    const exp = el.classList.toggle("expanded");
+    btn.textContent = exp ? "⤡" : "⤢";
+  }
+
+  function insertLyricTag(tag) {
+    const ta = document.getElementById("musicLyrics");
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const prefix = start > 0 && ta.value[start - 1] !== "\n" ? "\n\n" : "";
+    const insert = `${prefix}${tag}\n`;
+    ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + insert.length;
+    scheduleSaveState();
+  }
+
+  // ==================== NAVIGATION, THEME & WORKSPACE MODE ====================
+  function loadLocalUiPrefs() {
+    try {
+      const raw = localStorage.getItem("mysotrot_ui_prefs");
+      if (raw) {
+        const p = JSON.parse(raw);
+        const migratedMode = (p.uiVersion || 0) < 2 ? "focus" : (p.workspaceMode || "focus");
+        uiPrefs = {
+          ...DEFAULT_UI_PREFS,
+          ...p,
+          uiVersion: 2,
+          workspaceMode: migratedMode,
+          sizes: { ...(p.sizes || {}) },
+        };
+      }
+    } catch (e) {}
+  }
+
+  function persistUiPrefs() {
+    try { localStorage.setItem("mysotrot_ui_prefs", JSON.stringify(uiPrefs)); } catch (e) {}
+    fetch("/api/studio/state", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ layout: uiPrefs }),
+    }).catch(() => {});
+  }
+
+  function switchView(viewId, persist = true) {
+    uiPrefs.activeView = viewId;
+    ["composer", "styles", "gallery"].forEach(id => {
+      document.getElementById(`nav-${id}`)?.classList.toggle("active", id === viewId);
+      document.getElementById(`pill-${id}`)?.classList.toggle("active", id === viewId);
+      const card = document.querySelector(`.block-card[data-block-id="${id}"]`);
+      if (card) card.classList.toggle("subview-active", id === viewId);
+    });
+    if (persist) persistUiPrefs();
+    setTimeout(() => { if (window.redrawAllWavePlayers) window.redrawAllWavePlayers(); }, 30);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setTheme(theme) {
+    uiPrefs.theme = theme === "light" ? "light" : "dark";
+    applyUiPrefs(true);
+  }
+  function toggleTheme() { setTheme(uiPrefs.theme === "light" ? "dark" : "light"); }
+  function toggleSidebar() { uiPrefs.sidebarCollapsed = !uiPrefs.sidebarCollapsed; applyUiPrefs(true); }
+  function setWorkspaceMode(mode) { uiPrefs.workspaceMode = mode === "studio" ? "studio" : "focus"; applyUiPrefs(true); }
+  function toggleWorkspaceMode() { setWorkspaceMode(uiPrefs.workspaceMode === "studio" ? "focus" : "studio"); }
+
+  function applyUiPrefs(save = false) {
+    isApplyingLayout = true;
+    try {
+      document.body.classList.toggle("theme-light", uiPrefs.theme === "light");
+      document.body.classList.toggle("sidebar-collapsed", Boolean(uiPrefs.sidebarCollapsed));
+      const isMulti = uiPrefs.workspaceMode === "studio";
+      document.body.classList.toggle("multi-grid-mode", isMulti);
+
+      document.getElementById("themeBtn-dark")?.classList.toggle("active", uiPrefs.theme !== "light");
+      document.getElementById("themeBtn-light")?.classList.toggle("active", uiPrefs.theme === "light");
+      document.getElementById("wsBtn-focus")?.classList.toggle("active", !isMulti);
+      document.getElementById("wsBtn-studio")?.classList.toggle("active", isMulti);
+      const wsLbl = document.getElementById("wsModeLabel");
+      if (wsLbl) wsLbl.textContent = isMulti ? "Режим: Сетка" : "Режим: Фокус";
+
+      const grid = document.getElementById("studioGrid");
+      const cards = Object.fromEntries([...grid.querySelectorAll(".block-card")].map(c => [c.dataset.blockId, c]));
+      const order = isMulti ? (uiPrefs.order || ["composer", "styles", "gallery"]) : ["composer", "styles", "gallery"];
+      order.forEach(id => { if (cards[id]) grid.appendChild(cards[id]); });
+
+      Object.entries(cards).forEach(([id, c]) => {
+        const sz = (uiPrefs.sizes || {})[id];
+        if (isMulti && sz && sz.w >= 260 && sz.h >= 200) {
+          c.classList.add("custom-sized");
+          c.style.width = `${sz.w}px`;
+          c.style.height = `${sz.h}px`;
+        } else {
+          c.classList.remove("custom-sized");
+          c.style.width = "";
+          c.style.height = "";
+        }
+      });
+
+      switchView(uiPrefs.activeView || "composer", false);
+      setTimeout(() => { if (window.redrawAllWavePlayers) window.redrawAllWavePlayers(); }, 40);
+    } finally {
+      setTimeout(() => { isApplyingLayout = false; }, 100);
+    }
+    if (save) persistUiPrefs();
+  }
+
+  function resetLayout() {
+    uiPrefs.order = ["composer", "styles", "gallery"];
+    uiPrefs.sizes = {};
+    applyUiPrefs(true);
+    closeAllDrawers();
+  }
+
+  // ==================== HELP POPOVERS ====================
+  const helpPop = document.getElementById("helpPopover");
+  document.addEventListener("click", (e) => {
+    const qBtn = e.target.closest(".help-q");
+    if (!qBtn) {
+      if (!e.target.closest("#helpPopover")) helpPop.style.display = "none";
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const info = HELP_TEXTS[qBtn.dataset.help];
+    if (!info) return;
+    helpPop.innerHTML = `<h4>${esc(info.title)}</h4><p>${esc(info.desc)}</p>${info.ex ? `<div class="ex">💡 ${esc(info.ex)}</div>` : ""}`;
+    helpPop.style.display = "block";
+    const r = qBtn.getBoundingClientRect();
+    helpPop.style.left = Math.min(window.innerWidth - 355, Math.max(10, r.left - 20)) + "px";
+    helpPop.style.top = Math.min(window.innerHeight - 150, r.bottom + 8) + "px";
+  });
+
+  // ==================== MODES ====================
+  function setMusicMode(mode) {
+    activeMode = mode;
+    ["create", "extend", "repaint", "cover"].forEach(m => {
+      document.getElementById(`modeBtn-${m}`)?.classList.toggle("active", m === mode);
+    });
+    const srcPanel = document.getElementById("srcAudioPanel");
+    const repPanel = document.getElementById("repaintPanel");
+    const covPanel = document.getElementById("coverPanel");
+    const refBtn = document.getElementById("refFoldBtn");
+    const refFold = document.getElementById("composerRefFold");
+    const btn = document.getElementById("genMusicBtn");
+    srcPanel.style.display = mode === "create" ? "none" : "block";
+    repPanel.style.display = (mode === "extend" || mode === "repaint") ? "block" : "none";
+    covPanel.style.display = mode === "cover" ? "block" : "none";
+    if (refBtn) refBtn.style.display = mode === "create" ? "inline-flex" : "none";
+    if (refFold && mode !== "create") refFold.classList.remove("open");
+    if (mode === "create") btn.textContent = "🎵 Сгенерировать трек";
+    else if (mode === "extend") btn.textContent = "⏩ Продолжить трек";
+    else if (mode === "repaint") btn.textContent = "🎨 Перерисовать участок";
+    else btn.textContent = "🎭 Создать кавер / ремикс";
+    scheduleSaveState();
+  }
+
+  function onSrcTrackChanged() {
+    const tid = document.getElementById("musicSrcTrack").value;
+    const player = document.getElementById("srcAudioPreview");
+    const waveWrap = document.getElementById("srcAudioWaveWrap");
+    if (!tid) {
+      if (waveWrap) waveWrap.style.display = "none";
+      return;
+    }
+    const url = `/api/music/tracks/${encodeURIComponent(tid)}/audio`;
+    const t = cachedTracks.find(x => x.id === tid);
+    player.src = url;
+    if (waveWrap) {
+      waveWrap.style.display = "block";
+      mountWavePlayer(waveWrap, { audioEl: player, src: url, durationHint: t?.duration_sec || 0 });
+    }
+    if (t && activeMode === "extend") {
+      const dur = Math.round(t.duration_sec || 120);
+      document.getElementById("musicRepaintStart").value = Math.max(0, dur - 8);
+      document.getElementById("musicRepaintEnd").value = Math.min(240, dur + 60);
+    }
+  }
+
+  function onSrcFileChanged() {
+    const f = document.getElementById("musicSrcFile").files[0];
+    const player = document.getElementById("srcAudioPreview");
+    const waveWrap = document.getElementById("srcAudioWaveWrap");
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    player.src = url;
+    if (waveWrap) {
+      waveWrap.style.display = "block";
+      mountWavePlayer(waveWrap, { audioEl: player, src: url, durationHint: 0 });
+    }
+  }
+
+  function setRepaintStartFromPlayer() {
+    const player = document.getElementById("srcAudioPreview");
+    if (!player || !Number.isFinite(player.currentTime)) return;
+    const pos = Math.round(player.currentTime * 2) / 2;
+    document.getElementById("musicRepaintStart").value = pos;
+    if (activeMode === "extend") {
+      document.getElementById("musicRepaintEnd").value = Math.min(240, Math.round(pos + 75));
+    }
+    scheduleSaveState();
+  }
+
+  // ==================== STATUS, ACTIVITY & VRAM ====================
+  function scheduleBootPoll() {
+    if (bootPollTimer) return;
+    bootPollTimer = setTimeout(async () => {
+      bootPollTimer = null;
+      await refreshStatus();
+    }, 2500);
+  }
+
+  async function refreshStatus() {
+    const ms = await fetch("/api/music/status").then(r => r.json());
+    const badge = document.getElementById("musicEngineBadge");
+    const msg = document.getElementById("musicServerMsg");
+    const startBtn = document.getElementById("startMusicBtn");
+    const langSel = document.getElementById("musicLang");
+
+    if (!langSel.options.length && ms.languages) {
+      langSel.innerHTML = ms.languages.map(l => `<option value="${esc(l.id)}">${esc(l.label)}</option>`).join("");
+    }
+
+    if (ms.gpu) {
+      const u = (ms.gpu.used_vram_mb / 1024).toFixed(1);
+      const t = (ms.gpu.total_vram_mb / 1024).toFixed(1);
+      document.getElementById("topGpuPill").textContent = `🎮 ${ms.gpu.name.replace("NVIDIA GeForce ", "")} · ${u}/${t} ГБ`;
+      document.getElementById("setupVramInfo").innerHTML =
+        `GPU: <strong>${esc(ms.gpu.name)}</strong> · Занято <strong>${u} / ${t} ГБ</strong> VRAM` +
+        (ms.acestep_vram?.reserved_mb ? ` · ACE-Step: ${ms.acestep_vram.reserved_mb} МБ` : "") +
+        (ms.ollama?.loaded?.length ? ` · Ollama: ${ms.ollama.loaded.map(m => `${m.name} (${m.vram_mb} МБ)`).join(", ")}` : "");
+    } else {
+      document.getElementById("topGpuPill").textContent = "💻 CPU режим";
+      document.getElementById("setupVramInfo").textContent = "NVIDIA GPU не обнаружена.";
+    }
+
+    if (ms.running) {
+      if (bootPollTimer) { clearTimeout(bootPollTimer); bootPollTimer = null; }
+      badge.textContent = "ACE-Step 1.5 готов";
+      badge.className = "badge ok";
+      startBtn.disabled = true;
+      startBtn.style.display = "none";
+      msg.textContent = `Сервер активен (${ms.base_url})`;
+      msg.title = `Веса: ${ms.checkpoints_dir}`;
+    } else if (ms.starting) {
+      badge.textContent = "⏳ Запускается...";
+      badge.className = "badge warn";
+      startBtn.disabled = true;
+      startBtn.style.display = "none";
+      msg.textContent = "ACE-Step 1.5 загружается (обычно 10–25 сек)...";
+      msg.title = "";
+      scheduleBootPoll();
+    } else if (ms.installed && ms.venv_ready) {
+      badge.textContent = "Автозапуск готов";
+      badge.className = "badge";
+      startBtn.disabled = false;
+      startBtn.style.display = "inline-flex";
+      msg.textContent = "Запустится сам при генерации трека";
+      msg.title = `Веса: ${ms.checkpoints_dir}`;
+    } else {
+      badge.textContent = "Не установлен";
+      badge.className = "badge off";
+      startBtn.disabled = true;
+      startBtn.style.display = "none";
+      msg.innerHTML = 'Открой <strong>⚙️ Студия и VRAM</strong> для установки ACE-Step 1.5.';
+      msg.title = "";
+    }
+
+    const setupEng = document.getElementById("setupEngineInfo");
+    if (setupEng) {
+      setupEng.innerHTML =
+        `Движок: <strong>${esc(ms.engine)}</strong> (${esc(ms.active_model)})<br>` +
+        `Папка движка: <code>${esc(ms.install_dir)}</code> (${ms.installed ? "✅" : "❌"})<br>` +
+        `Веса моделей: <code>${esc(ms.checkpoints_dir)}</code><br>` +
+        `Ollama (ИИ-поэт): ${ms.ollama?.running ? "✅ запущена" : "⚪ не запущена (опционально)"}`;
+    }
+    const instBtn = document.getElementById("installAceBtn");
+    if (instBtn) instBtn.style.display = (ms.installed && ms.venv_ready) ? "none" : "inline-flex";
+  }
+
+  async function pollActivity() {
+    try {
+      const data = await fetch("/api/activity").then(r => r.json());
+      const active = data.active || [];
+      const bar = document.getElementById("activityBar");
+      const genBtn = document.getElementById("genMusicBtn");
+
+      if (data.gpu) {
+        const u = (data.gpu.used_vram_mb / 1024).toFixed(1);
+        const t = (data.gpu.total_vram_mb / 1024).toFixed(1);
+        document.getElementById("topGpuPill").textContent = `🎮 ${data.gpu.name.replace("NVIDIA GeForce ", "")} · ${u}/${t} ГБ`;
+      }
+
+      if (active.length) {
+        wasGenerating = true;
+        const cur = active[0];
+        bar.classList.add("visible");
+        document.getElementById("activityTitle").textContent = `${cur.title} (${cur.elapsed_sec}с)`;
+        document.getElementById("activityDetail").textContent = cur.detail || "";
+        const pct = typeof cur.progress_pct === "number" ? Math.max(8, cur.progress_pct) : 35;
+        document.getElementById("activityProgFill").style.width = `${pct}%`;
+        if (genBtn) genBtn.disabled = true;
+      } else {
+        bar.classList.remove("visible");
+        if (genBtn && !window._submitting) genBtn.disabled = false;
+        if (wasGenerating) {
+          wasGenerating = false;
+          const latest = (data.recent || [])[0];
+          if (latest) {
+            const box = document.getElementById("musicGenStatus");
+            if (latest.status === "succeeded") {
+              box.innerHTML = `<div class="ok-msg">✅ ${esc(latest.detail || latest.title)}</div>`;
+            } else if (latest.status === "failed") {
+              box.innerHTML = `<div class="err-msg">❌ ${esc(latest.error || latest.title)}</div>`;
+            } else if (latest.status === "cancelled") {
+              box.innerHTML = `<div class="small">⏹ ${esc(latest.detail || "Остановлено.")}</div>`;
+            }
+          }
+          await refreshTracks();
+          await refreshStatus();
+          if (latest && latest.status === "succeeded") {
+            let newTracks = preGenTrackIds
+              ? cachedTracks.filter(t => !preGenTrackIds.has(t.id))
+              : [];
+            if (!newTracks.length && cachedTracks.length) {
+              newTracks = [cachedTracks[0]];
+            }
+            if (newTracks.length) {
+              renderComposerResult(newTracks);
+            }
+          }
+          preGenTrackIds = null;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderComposerResult(tracks) {
+    const host = document.getElementById("composerResultBox");
+    if (!host || !tracks || !tracks.length) return;
+    host.style.display = "block";
+    host.innerHTML = tracks.map((t, idx) => `
+      <div class="track-card" style="border-color:rgba(125,110,201,0.45);${idx > 0 ? "margin-top:8px;" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span class="badge ok">🎵 Готовый трек${tracks.length > 1 ? ` #${idx + 1}` : ""}</span>
+            <strong style="font-size:0.9rem;">${esc(t.title)}</strong>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="secondary" style="padding:4px 9px;font-size:0.75rem;" onclick="revealTrackFile('${esc(t.id)}')" title="Открыть папку и выделить файл">📂 В папке</button>
+            <button type="button" class="secondary" style="padding:4px 9px;font-size:0.75rem;" onclick="copyTrackPath('${esc(t.id)}')" title="Скопировать полный путь к файлу">📎 Путь</button>
+            <a class="btn-link secondary" style="padding:4px 9px;font-size:0.75rem;" href="/api/music/tracks/${esc(t.id)}/audio" download="${esc(t.audio_filename)}">⬇ Скачать</a>
+            <button type="button" class="ghost" style="padding:3px 7px;font-size:0.74rem;" onclick="document.getElementById('composerResultBox').style.display='none'" title="Скрыть плеер">✕</button>
+          </div>
+        </div>
+        <div class="meta-tags" style="margin-top:6px;">
+          <span class="meta-tag seed">🌱 seed: ${t.seed ?? "авто"}</span>
+          <span class="meta-tag">⏱ ${formatMinSec(t.duration_sec)}</span>
+          ${t.bpm ? `<span class="meta-tag">🥁 ${t.bpm} BPM</span>` : ""}
+          <span class="meta-tag">🎯 G:${t.guidance_scale ?? 8.0}</span>
+          <span class="meta-tag">⚡ ${t.inference_steps || 10} ш.</span>
+          <span class="meta-tag">🌐 ${esc(t.vocal_language || t.language || "auto")}</span>
+        </div>
+        <div class="wave-player-slot" data-audio-src="/api/music/tracks/${esc(t.id)}/audio" data-duration="${Number(t.duration_sec) || 0}"></div>
+        <div class="card-btn-row" style="margin-top:4px;">
+          <button type="button" class="purple" onclick="openTrackMode('${esc(t.id)}','extend')">⏩ Продолжить</button>
+          <button type="button" class="secondary" onclick="openTrackMode('${esc(t.id)}','repaint')">🎨 Правка</button>
+          <button type="button" class="secondary" onclick="openTrackMode('${esc(t.id)}','cover')">🎭 Кавер</button>
+          <button type="button" class="secondary" onclick="useTrackRef('${esc(t.id)}')">🎧 Референс</button>
+          <button type="button" class="secondary" onclick="loadTrackRecipe('${esc(t.id)}', true)">🔁 Повтор</button>
+          <button type="button" class="ghost" onclick="switchView('gallery')">📀 Все треки</button>
+        </div>
+      </div>`).join("");
+    upgradeWavePlayers(host);
+    host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function cancelAllTasks() {
+    await fetch("/api/activity/cancel-all", { method: "POST" });
+    await pollActivity();
+  }
+
+  async function startAceStepServer() {
+    document.getElementById("startMusicBtn").disabled = true;
+    document.getElementById("musicServerMsg").textContent = "⏳ Запускаю ACE-Step 1.5 (10–25 сек)...";
+    const resp = await fetch("/api/music/server/start", { method: "POST" });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      document.getElementById("musicGenStatus").innerHTML = `<div class="err-msg">${esc(data.detail || "Ошибка запуска")}</div>`;
+    }
+    scheduleBootPoll();
+  }
+
+  async function stopAceStepServer() {
+    await fetch("/api/music/server/stop", { method: "POST" });
+    await refreshStatus();
+  }
+
+  async function installAceStep() {
+    const resp = await fetch("/api/music/server/install", { method: "POST" });
+    const data = await resp.json();
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">🚀 ${esc(data.message)}</div>`;
+    closeAllDrawers();
+    pollActivity();
+  }
+
+  async function unloadVram(target) {
+    const resp = await fetch(`/api/vram/unload?target=${encodeURIComponent(target)}`, { method: "POST" });
+    const data = await resp.json();
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">🧹 ${esc(data.message)}</div>`;
+    await refreshStatus();
+  }
+
+  // ==================== LYRICS & GENERATION ====================
+  async function generateLyricsAI() {
+    const idea = document.getElementById("musicIdea").value.trim();
+    const status = document.getElementById("musicGenStatus");
+    if (!idea) { status.innerHTML = '<div class="err-msg">Напиши идею песни.</div>'; return; }
+    const btn = document.getElementById("lyricsBtn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Сочиняю...";
+    try {
+      const resp = await fetch("/api/music/lyrics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idea,
+          language: document.getElementById("lyricsLang").value,
+          style: document.getElementById("musicPrompt").value,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        status.innerHTML = `<div class="err-msg">${esc(data.detail || "Ошибка Ollama")}</div>`;
+        return;
+      }
+      if (data.title) document.getElementById("musicTitle").value = data.title;
+      if (data.lyrics) document.getElementById("musicLyrics").value = data.lyrics;
+      if (data.style && !document.getElementById("musicPrompt").value.trim()) {
+        document.getElementById("musicPrompt").value = data.style;
+      }
+      status.innerHTML = `<div class="ok-msg">✨ Текст сочинён (${esc(data.resolved_language || "ru")})!</div>`;
+      scheduleSaveState();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✨ Сочинить";
+    }
+  }
+
+  async function generateMusic() {
+    const btn = document.getElementById("genMusicBtn");
+    const status = document.getElementById("musicGenStatus");
+    if (btn.disabled || window._submitting) return;
+    window._submitting = true;
+    btn.disabled = true;
+    let keepLocked = false;
+    try {
+      scheduleSaveState();
+      preGenTrackIds = new Set(cachedTracks.map(t => t.id));
+      status.innerHTML = '<div class="small">⏳ Автозапуск ACE-Step 1.5 (если не запущен) и отправка задачи...</div>';
+      const taskType = (activeMode === "extend" || activeMode === "repaint")
+        ? "repaint"
+        : (activeMode === "cover" ? document.getElementById("musicCoverType").value : "text2music");
+      const bpmRaw = document.getElementById("musicBpm").value.trim();
+      const seedRaw = document.getElementById("musicSeed").value.trim();
+
+      const payloadObj = {
+        title: document.getElementById("musicTitle").value,
+        prompt: document.getElementById("musicPrompt").value,
+        lyrics: document.getElementById("musicLyrics").value,
+        language: document.getElementById("musicLang").value || "auto",
+        duration_sec: parseFloat(document.getElementById("musicDur").value) || 205,
+        bpm: bpmRaw ? parseInt(bpmRaw, 10) : null,
+        seed: seedRaw !== "" ? parseInt(seedRaw, 10) : null,
+        key_scale: document.getElementById("musicKeyScale").value,
+        time_signature: document.getElementById("musicTimeSig").value,
+        infer_method: document.getElementById("musicInferMethod").value || "ode",
+        shift: parseFloat(document.getElementById("musicShift").value) || 3.0,
+        guidance_scale: parseFloat(document.getElementById("musicGuidance").value) || 8.0,
+        inference_steps: parseInt(document.getElementById("musicSteps").value, 10) || 10,
+        batch_size: parseInt(document.getElementById("musicBatchSize").value, 10) || 1,
+        audio_format: document.getElementById("musicFormat").value || "mp3",
+        thinking: document.getElementById("musicThinking").checked,
+        use_cot_caption: document.getElementById("musicUseCotCaption").checked,
+        lm_temperature: parseFloat(document.getElementById("musicLmTemp").value) || 0.85,
+        lm_cfg_scale: parseFloat(document.getElementById("musicLmCfg").value) || 2.0,
+        task_type: taskType,
+        src_track_id: activeMode === "create" ? "" : document.getElementById("musicSrcTrack").value,
+        ref_track_id: activeMode === "create" ? document.getElementById("musicRefTrack").value : "",
+        repainting_start: taskType === "repaint" ? parseFloat(document.getElementById("musicRepaintStart").value) : null,
+        repainting_end: taskType === "repaint" ? parseFloat(document.getElementById("musicRepaintEnd").value) : null,
+        repaint_mode: document.getElementById("musicRepaintMode").value || "balanced",
+        repaint_strength: parseFloat(document.getElementById("musicRepaintStrength").value) || 0.55,
+        repaint_wav_crossfade_sec: parseFloat(document.getElementById("musicRepaintCrossfade").value) || 0.25,
+        audio_cover_strength: parseFloat(document.getElementById("musicCoverStrength").value) || 0.8,
+        cover_noise_strength: parseFloat(document.getElementById("musicCoverNoise").value) || 0.2,
+        auto_unload_ollama: document.getElementById("musicAutoUnloadOllama").checked,
+      };
+
+      const srcFile = activeMode === "create" ? null : document.getElementById("musicSrcFile").files[0];
+      const refFile = activeMode === "create" ? document.getElementById("musicRefFile").files[0] : null;
+      let resp;
+      if (srcFile || refFile) {
+        const fd = new FormData();
+        fd.append("payload_json", JSON.stringify(payloadObj));
+        if (srcFile) fd.append("src_audio_file", srcFile, srcFile.name);
+        if (refFile) fd.append("ref_audio_file", refFile, refFile.name);
+        resp = await fetch("/api/music/generate", { method: "POST", body: fd });
+      } else {
+        resp = await fetch("/api/music/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payloadObj),
+        });
+      }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        status.innerHTML = `<div class="err-msg">❌ ${esc(data.detail || resp.statusText)}</div>`;
+        return;
+      }
+      keepLocked = true;
+      wasGenerating = true;
+      status.innerHTML = `<div class="ok-msg">🎵 Задача принята (seed=${data.seed}). Прогресс и кнопка «⏹ СТОП» в верхней полосе!</div>`;
+      await pollActivity();
+      await refreshStatus();
+    } catch (e) {
+      status.innerHTML = `<div class="err-msg">❌ Ошибка сети: ${esc(e.message)}</div>`;
+    } finally {
+      window._submitting = false;
+      if (!keepLocked) btn.disabled = false;
+    }
+  }
+
+  // ==================== STYLE LIBRARY (49 STYLES) ====================
+  async function loadStyles() {
+    const data = await fetch("/api/music/styles").then(r => r.json());
+    cachedStyles = data.styles || [];
+    cachedCategories = data.categories || [];
+    document.getElementById("styleCountBadge").textContent = `${cachedStyles.length} стилей`;
+    const navCnt = document.getElementById("navStylesCount");
+    if (navCnt) navCnt.textContent = String(cachedStyles.length);
+    document.getElementById("styleCategories").innerHTML = cachedCategories.map(c =>
+      `<button type="button" class="cat-chip ${c.id === activeStyleCat ? "active" : ""}" onclick="setStyleCat('${esc(c.id)}')">${esc(c.label)}</button>`
+    ).join("");
+    renderStyleLibrary();
+  }
+
+  function setStyleCat(cat) {
+    activeStyleCat = cat;
+    document.querySelectorAll("#styleCategories .cat-chip").forEach((b, idx) => {
+      b.classList.toggle("active", cachedCategories[idx]?.id === cat);
+    });
+    renderStyleLibrary();
+  }
+
+  function renderStyleLibrary() {
+    const q = (document.getElementById("styleSearch")?.value || "").trim().toLowerCase();
+    const list = cachedStyles.filter(s => {
+      if (activeStyleCat !== "all" && s.category !== activeStyleCat) return false;
+      if (!q) return true;
+      return [s.name, s.sample_title || "", s.description, s.prompt, ...(s.tags || [])].join(" ").toLowerCase().includes(q);
+    });
+    const host = document.getElementById("styleLibraryList");
+    if (!list.length) {
+      host.innerHTML = '<div class="small">Ничего не найдено — попробуй другой запрос.</div>';
+      return;
+    }
+    host.innerHTML = list.map(s => `
+      <div class="style-card ${s.id === selectedStyleId ? "selected" : ""}">
+        <div class="style-title">${esc(s.name)}</div>
+        <div class="style-desc">${esc(s.description)}</div>
+        <div class="meta-tags">
+          <span class="meta-tag">${s.bpm} BPM</span>
+          <span class="meta-tag">⏱ ${formatMinSec(s.duration_sec)}</span>
+          <span class="meta-tag">🎯 G:${s.guidance_scale ?? 8.0}</span>
+          <span class="meta-tag">⚡ ${s.inference_steps} ш.</span>
+          ${s.thinking ? '<span class="meta-tag seed">🧠 Thinking</span>' : '<span class="meta-tag">🔥 Pure DiT</span>'}
+        </div>
+        <div class="card-btn-row">
+          <button type="button" onclick="applyStyle('${esc(s.id)}', true)">Применить (со стихами)</button>
+          <button type="button" class="secondary" onclick="applyStyleLyrics('${esc(s.id)}')">📝 Текст</button>
+          <button type="button" class="secondary" onclick="mixStyle('${esc(s.id)}')">➕ Смешать</button>
+        </div>
+      </div>`).join("");
+  }
+
+  function applyStyle(id, withLyrics = true) {
+    const s = cachedStyles.find(x => x.id === id);
+    if (!s) return;
+    selectedStyleId = id;
+    document.getElementById("musicPrompt").value = s.prompt;
+    document.getElementById("musicBpm").value = s.bpm;
+    document.getElementById("musicDur").value = s.duration_sec;
+    updateDurLabel(s.duration_sec);
+    document.getElementById("musicSteps").value = s.inference_steps;
+    document.getElementById("musicGuidance").value = s.guidance_scale ?? 8.0;
+    document.getElementById("musicThinking").checked = Boolean(s.thinking);
+    const langSel = document.getElementById("musicLang");
+    if ([...langSel.options].some(o => o.value === s.recommended_language)) langSel.value = s.recommended_language;
+    if (s.sample_idea) document.getElementById("musicIdea").value = s.sample_idea;
+    if (withLyrics && s.sample_lyrics) {
+      document.getElementById("musicLyrics").value = s.sample_lyrics;
+      if (s.sample_title) document.getElementById("musicTitle").value = s.sample_title;
+    }
+    document.getElementById("musicGenStatus").innerHTML =
+      `<div class="ok-msg">🎨 Стиль «${esc(s.name)}» (${s.bpm} BPM, Guidance ${s.guidance_scale ?? 8.0}, ${s.inference_steps} шагов) применён!</div>`;
+    renderStyleLibrary();
+    updateQuickParamsPill();
+    switchView("composer");
+    scheduleSaveState();
+  }
+
+  function applyStyleLyrics(id) {
+    const s = cachedStyles.find(x => x.id === id);
+    if (!s || !s.sample_lyrics) return;
+    document.getElementById("musicLyrics").value = s.sample_lyrics;
+    if (s.sample_title) document.getElementById("musicTitle").value = s.sample_title;
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">📝 Текст «${esc(s.sample_title || s.name)}» подставлен!</div>`;
+    switchView("composer");
+    scheduleSaveState();
+  }
+
+  function mixStyle(id) {
+    const s = cachedStyles.find(x => x.id === id);
+    if (!s) return;
+    const pEl = document.getElementById("musicPrompt");
+    pEl.value = pEl.value.trim() ? `${pEl.value.trim()}, ${s.prompt}` : s.prompt;
+    const curBpm = parseInt(document.getElementById("musicBpm").value, 10);
+    document.getElementById("musicBpm").value = Number.isFinite(curBpm) ? Math.round((curBpm + s.bpm) / 2) : s.bpm;
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">🎛️ Смешано с «${esc(s.name)}»!</div>`;
+    updateQuickParamsPill();
+    scheduleSaveState();
+  }
+
+  function mixRandomStyles() {
+    if (cachedStyles.length < 2) return;
+    const i = Math.floor(Math.random() * cachedStyles.length);
+    let j = Math.floor(Math.random() * (cachedStyles.length - 1));
+    if (j >= i) j += 1;
+    applyStyle(cachedStyles[i].id, true);
+    mixStyle(cachedStyles[j].id);
+  }
+
+  // ==================== 5-TAB STYLE PROMPT CONSTRUCTOR ====================
+  async function openStyleBuilder() {
+    openDrawer("drawerBuilder");
+    if (!builderCatalog) {
+      builderCatalog = await fetch("/api/music/builder-options").then(r => r.json());
+    }
+    renderBuilderBody();
+    updateBuilderPreview();
+  }
+
+  function toggleBuilderChip(sec, id, single = false) {
+    if (single) {
+      builderState[sec] = id;
+    } else {
+      const set = builderState[sec];
+      if (sec === "vocals" && id === "instrumental_only") {
+        if (set.has(id)) set.delete(id); else { set.clear(); set.add(id); }
+      } else {
+        if (sec === "vocals") set.delete("instrumental_only");
+        if (set.has(id)) set.delete(id); else set.add(id);
+      }
+      if (sec === "vocals" && builderCatalog) {
+        const vMap = Object.fromEntries(builderCatalog.vocals.map(x => [x.id, x]));
+        const kinds = [...set].map(v => vMap[v]?.kind).filter(Boolean);
+        if (kinds.includes("contrast") || (kinds.includes("extreme") && kinds.includes("clean"))) builderState.vocal_strictness = "strict_contrast";
+        else if (kinds.includes("extreme")) builderState.vocal_strictness = "strict_extreme";
+        else if (kinds.length && kinds.every(k => k === "clean")) builderState.vocal_strictness = "strict_clean";
+      }
+    }
+    renderBuilderBody();
+    updateBuilderPreview();
+  }
+
+  function resetBuilder() {
+    ["genres", "subgenres", "vocals", "instruments", "moods", "production"].forEach(k => builderState[k].clear());
+    builderState.vocal_strictness = "strict_consistent";
+    builderState.tempo_preset = "auto";
+    document.getElementById("builderSearch").value = "";
+    renderBuilderBody();
+    updateBuilderPreview();
+  }
+
+  function randomizeBuilder() {
+    if (!builderCatalog) return;
+    resetBuilder();
+    const pick = (arr, n) => {
+      const c = [...arr], out = [];
+      while (c.length && out.length < n) out.push(c.splice(Math.floor(Math.random() * c.length), 1)[0]);
+      return out;
+    };
+    pick(builderCatalog.genres, 2).forEach(x => builderState.genres.add(x.id));
+    pick(builderCatalog.subgenres, 1).forEach(x => builderState.subgenres.add(x.id));
+    const vp = pick(builderCatalog.vocals.filter(x => x.id !== "instrumental_only"), 1);
+    vp.forEach(x => builderState.vocals.add(x.id));
+    if (vp[0]?.kind === "extreme") builderState.vocal_strictness = "strict_extreme";
+    else if (vp[0]?.kind === "contrast") builderState.vocal_strictness = "strict_contrast";
+    else builderState.vocal_strictness = "strict_clean";
+    pick(builderCatalog.instruments, 3).forEach(x => builderState.instruments.add(x.id));
+    pick(builderCatalog.moods, 2).forEach(x => builderState.moods.add(x.id));
+    pick(builderCatalog.production, 1).forEach(x => builderState.production.add(x.id));
+    renderBuilderBody();
+    updateBuilderPreview();
+  }
+
+  function computeBuilder() {
+    if (!builderCatalog) return { prompt: "", bpm: 124, guidance_scale: 8.0, inference_steps: 10, thinking: true, language: "auto" };
+    const idx = (a) => Object.fromEntries((a || []).map(x => [x.id, x]));
+    const gM = idx(builderCatalog.genres), sM = idx(builderCatalog.subgenres), vM = idx(builderCatalog.vocals),
+          stM = idx(builderCatalog.vocal_strictness), iM = idx(builderCatalog.instruments),
+          mM = idx(builderCatalog.moods), pM = idx(builderCatalog.production), tM = idx(builderCatalog.tempo_presets);
+    const sG = [...builderState.genres].map(x => gM[x]).filter(Boolean);
+    const sS = [...builderState.subgenres].map(x => sM[x]).filter(Boolean);
+    const sV = [...builderState.vocals].map(x => vM[x]).filter(Boolean);
+    const sI = [...builderState.instruments].map(x => iM[x]).filter(Boolean);
+    const sMo = [...builderState.moods].map(x => mM[x]).filter(Boolean);
+    const sP = [...builderState.production].map(x => pM[x]).filter(Boolean);
+    const st = stM[builderState.vocal_strictness];
+    const tp = tM[builderState.tempo_preset];
+
+    const parts = [];
+    if (sG.length > 1) parts.push(sG.map(x => x.prompt).join(" and ") + " genre fusion");
+    else if (sG.length === 1) parts.push(sG[0].prompt);
+    sS.forEach(x => parts.push(x.prompt));
+    const isInst = sV.some(x => x.kind === "instrumental");
+    const isExt = sV.some(x => x.kind === "extreme");
+    const hasClean = sV.some(x => x.kind === "clean" || x.kind === "contrast");
+    if (isInst) parts.push("strictly instrumental only with zero vocals and no singing");
+    else { sV.forEach(x => parts.push(x.prompt)); if (st?.prompt) parts.push(st.prompt); }
+    sI.forEach(x => parts.push(x.prompt));
+    sMo.forEach(x => parts.push(x.prompt));
+    sP.forEach(x => parts.push(x.prompt));
+
+    let bpm = 124;
+    if (tp && tp.bpm > 0) bpm = tp.bpm;
+    else if (sG.length) bpm = Math.round(sG.reduce((a, x) => a + (x.bpm || 120), 0) / sG.length);
+    let guidance = st ? Number(st.guidance_scale || 8.0) : 8.0;
+    let thinking = st ? Boolean(st.thinking) : true;
+    if (isExt && !hasClean) { guidance = Math.max(guidance, 9.8); thinking = false; }
+    const steps = (isExt || sG.length > 1 || sV.length > 1) ? 12 : 10;
+    return { prompt: parts.filter(Boolean).join(", "), bpm, guidance_scale: guidance, inference_steps: steps, thinking, language: isInst ? "instrumental" : "auto" };
+  }
+
+  function updateBuilderPreview() {
+    const out = computeBuilder();
+    document.getElementById("builderPreview").value = out.prompt;
+    document.getElementById("builderBadges").innerHTML = [
+      `<span class="badge">🥁 ${out.bpm} BPM</span>`,
+      `<span class="badge">🎯 Guidance ${out.guidance_scale}</span>`,
+      `<span class="badge">⚡ ${out.inference_steps} шагов</span>`,
+      `<span class="badge ${out.thinking ? "ok" : ""}">🧠 Thinking: ${out.thinking ? "ВКЛ" : "ВЫКЛ"}</span>`,
+    ].join("");
+  }
+
+  function renderBuilderBody() {
+    if (!builderCatalog) return;
+    const q = (document.getElementById("builderSearch")?.value || "").trim().toLowerCase();
+    const defs = [
+      { k: "genres", tab: "genres", t: "🎸 Основные жанры (можно выбрать 2–3 для смешивания)", s: false },
+      { k: "subgenres", tab: "genres", t: "🧬 Поджанры и оттенки", s: false },
+      { k: "vocals", tab: "vocals", t: "🎤 Вокал, дуэты (2 мужских / 2 женских / М+Ж), хоры и экзотика", s: false },
+      { k: "vocal_strictness", tab: "vocals", t: "🔒 Строгость подачи вокала", s: true },
+      { k: "instruments", tab: "instruments", t: "🎻 Инструменты, гитары, ударные, орган, оркестр, этника", s: false },
+      { k: "moods", tab: "sound", t: "🌑 Настроение и атмосфера", s: false },
+      { k: "production", tab: "sound", t: "🎚️ Сведение и продакшн", s: false },
+      { k: "tempo_presets", tab: "sound", t: "⏱️ Темп (BPM)", s: true },
+    ];
+    const filteredDefs = defs.filter(d => q || activeBuilderTab === "all" || d.tab === activeBuilderTab);
+    document.getElementById("builderSections").innerHTML = filteredDefs.map(d => {
+      const items = (builderCatalog[d.k] || []).filter(x => !q || `${x.label} ${x.prompt || ""}`.toLowerCase().includes(q));
+      if (!items.length) return "";
+      const cnt = d.s ? 0 : builderState[d.k].size;
+      return `<div class="drawer-section">
+        <div class="drawer-section-title"><span>${d.t}</span>${cnt ? `<span class="badge ok">Выбрано: ${cnt}</span>` : ""}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${items.map(it => {
+            const act = d.s ? builderState[d.k] === it.id : builderState[d.k].has(it.id);
+            return `<button type="button" class="builder-chip ${act ? "active" : ""}" title="${esc(it.prompt || it.label)}" onclick="toggleBuilderChip('${d.k}','${esc(it.id)}',${d.s})">${esc(it.label)}</button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("") || '<div class="small">Ничего не найдено.</div>';
+  }
+
+  function applyBuilder(append = false) {
+    const out = computeBuilder();
+    const txt = (document.getElementById("builderPreview").value || out.prompt).trim();
+    if (!txt) { alert("Сначала выбери хотя бы один пункт в конструкторе."); return; }
+    const pEl = document.getElementById("musicPrompt");
+    pEl.value = (append && pEl.value.trim()) ? `${pEl.value.trim()}, ${txt}` : txt;
+    document.getElementById("musicBpm").value = out.bpm;
+    document.getElementById("musicGuidance").value = out.guidance_scale;
+    document.getElementById("musicSteps").value = out.inference_steps;
+    document.getElementById("musicThinking").checked = Boolean(out.thinking);
+    if (out.language === "instrumental") document.getElementById("musicLang").value = "instrumental";
+    closeAllDrawers();
+    updateQuickParamsPill();
+    switchView("composer");
+    document.getElementById("musicGenStatus").innerHTML =
+      `<div class="ok-msg">🧩 Промпт из конструктора применён (${out.bpm} BPM, Guidance ${out.guidance_scale}, ${out.inference_steps} шагов)!</div>`;
+    scheduleSaveState();
+  }
+
+  // ==================== TRACK GALLERY & RECIPES ====================
+  async function refreshTracks() {
+    const data = await fetch("/api/music/tracks").then(r => r.json());
+    const tracks = data.tracks || [];
+    cachedTracks = tracks;
+    document.getElementById("trackCountBadge").textContent = `${tracks.length} трек.`;
+    const navCnt = document.getElementById("navTracksCount");
+    if (navCnt) navCnt.textContent = String(tracks.length);
+
+    const prevSrc = document.getElementById("musicSrcTrack").value;
+    const prevRef = document.getElementById("musicRefTrack").value;
+    const opts = '<option value="">— Не выбран —</option>' + tracks.map(t =>
+      `<option value="${esc(t.id)}">🎵 ${esc(t.title)} (${formatMinSec(t.duration_sec)})</option>`
+    ).join("");
+    document.getElementById("musicSrcTrack").innerHTML = opts;
+    document.getElementById("musicRefTrack").innerHTML = opts;
+    if (prevSrc && tracks.some(t => t.id === prevSrc)) document.getElementById("musicSrcTrack").value = prevSrc;
+    if (prevRef && tracks.some(t => t.id === prevRef)) document.getElementById("musicRefTrack").value = prevRef;
+
+    const host = document.getElementById("tracksList");
+    if (!tracks.length) {
+      host.innerHTML = '<div class="small">Пока нет сгенерированных треков. Выбери стиль или собери свой в Конструкторе и нажми «🎵 Сгенерировать трек»!</div>';
+      return;
+    }
+    host.innerHTML = tracks.map(t => {
+      const rJson = esc(JSON.stringify(t.recipe || t, null, 2));
+      return `<div class="track-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <strong style="font-size:0.9rem;">${esc(t.title)}</strong>
+          <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+            <button type="button" class="purple" style="padding:4px 9px;font-size:0.75rem;" onclick="openTrackMode('${esc(t.id)}','extend')">⏩ Продолжить</button>
+            <button type="button" class="secondary" style="padding:4px 9px;font-size:0.75rem;" onclick="loadTrackRecipe('${esc(t.id)}', true)">🔁 Повтор</button>
+            <details class="track-menu">
+              <summary title="Ещё действия">⋯</summary>
+              <div class="track-menu-pop">
+                <button type="button" onclick="this.closest('details').open=false; openTrackMode('${esc(t.id)}','repaint')">🎨 Перерисовать участок</button>
+                <button type="button" onclick="this.closest('details').open=false; openTrackMode('${esc(t.id)}','cover')">🎭 Сделать кавер / ремикс</button>
+                <button type="button" onclick="this.closest('details').open=false; useTrackRef('${esc(t.id)}')">🎧 Использовать как референс</button>
+                <button type="button" onclick="this.closest('details').open=false; loadTrackRecipe('${esc(t.id)}', false)">🧬 Тот же стиль, новый текст</button>
+                <button type="button" onclick="this.closest('details').open=false; copyTrackRecipe('${esc(t.id)}')">📋 Копировать JSON-рецепт</button>
+                <button type="button" onclick="this.closest('details').open=false; revealTrackFile('${esc(t.id)}')">📂 Показать в папке</button>
+                <button type="button" onclick="this.closest('details').open=false; copyTrackPath('${esc(t.id)}')">📎 Скопировать путь до файла</button>
+                <a class="btn-link" href="/api/music/tracks/${esc(t.id)}/audio" download="${esc(t.audio_filename)}">⬇ Скачать аудио</a>
+                <button type="button" class="danger-item" onclick="this.closest('details').open=false; deleteTrack('${esc(t.id)}')">🗑️ Удалить трек</button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="meta-tags" style="margin-top:6px;">
+          <span class="meta-tag seed">🌱 seed: ${t.seed ?? "авто"}</span>
+          <span class="meta-tag">⏱ ${formatMinSec(t.duration_sec)}</span>
+          ${t.bpm ? `<span class="meta-tag">🥁 ${t.bpm} BPM</span>` : ""}
+          <span class="meta-tag">🎯 G:${t.guidance_scale ?? 7.5}</span>
+          <span class="meta-tag">⚡ ${t.inference_steps || 10} ш.</span>
+          <span class="meta-tag">🌐 ${esc(t.vocal_language || t.language || "auto")}</span>
+        </div>
+        <div class="wave-player-slot" data-audio-src="/api/music/tracks/${esc(t.id)}/audio" data-duration="${Number(t.duration_sec) || 0}"></div>
+        <details class="recipe-details">
+          <summary>📄 Промпт, текст и рецепт</summary>
+          <pre>Стиль: ${esc(t.prompt)}\n\nТекст:\n${esc(t.lyrics || "(инструментал)")}\n\nРецепт:\n${rJson}</pre>
+        </details>
+      </div>`;
+    }).join("");
+    upgradeWavePlayers(host);
+  }
+
+  async function deleteTrack(id) {
+    await fetch(`/api/music/tracks/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await refreshTracks();
+  }
+
+  function openTrackMode(id, mode) {
+    setMusicMode(mode);
+    document.getElementById("musicSrcTrack").value = id;
+    onSrcTrackChanged();
+    const t = cachedTracks.find(x => x.id === id);
+    if (t) {
+      document.getElementById("musicPrompt").value = t.prompt || "";
+      document.getElementById("musicLyrics").value = t.lyrics || "";
+      document.getElementById("musicTitle").value = `${t.title} (${mode})`;
+    }
+    switchView("composer");
+  }
+
+  function useTrackRef(id) {
+    setMusicMode("create");
+    document.getElementById("composerRefFold")?.classList.add("open");
+    document.getElementById("refFoldBtn")?.classList.add("active");
+    document.getElementById("musicRefTrack").value = id;
+    document.getElementById("musicGenStatus").innerHTML = '<div class="ok-msg">🎧 Трек выбран как референс звучания и вокала!</div>';
+    switchView("composer");
+    scheduleSaveState();
+  }
+
+  function applyRecipeObject(r, withLyrics = true) {
+    if (r.title) document.getElementById("musicTitle").value = r.title;
+    if (r.prompt) document.getElementById("musicPrompt").value = r.prompt;
+    if (withLyrics && r.lyrics !== undefined) document.getElementById("musicLyrics").value = r.lyrics;
+    if (r.duration_sec) { document.getElementById("musicDur").value = Math.min(240, Math.round(r.duration_sec)); updateDurLabel(document.getElementById("musicDur").value); }
+    if (r.bpm) document.getElementById("musicBpm").value = r.bpm;
+    if (r.seed !== undefined && r.seed !== null) document.getElementById("musicSeed").value = r.seed;
+    if (r.guidance_scale) document.getElementById("musicGuidance").value = r.guidance_scale;
+    if (r.inference_steps) document.getElementById("musicSteps").value = r.inference_steps;
+    if (r.shift) document.getElementById("musicShift").value = r.shift;
+    if (r.infer_method) document.getElementById("musicInferMethod").value = r.infer_method;
+    if (r.key_scale !== undefined) document.getElementById("musicKeyScale").value = r.key_scale;
+    if (r.time_signature !== undefined) document.getElementById("musicTimeSig").value = r.time_signature;
+    if (r.thinking !== undefined) document.getElementById("musicThinking").checked = Boolean(r.thinking);
+    if (r.language) document.getElementById("musicLang").value = r.language;
+    updateQuickParamsPill();
+    scheduleSaveState();
+  }
+
+  function loadTrackRecipe(id, withLyrics) {
+    const t = cachedTracks.find(x => x.id === id);
+    if (!t) return;
+    applyRecipeObject(t.recipe || t, withLyrics);
+    switchView("composer");
+    document.getElementById("musicGenStatus").innerHTML = withLyrics
+      ? `<div class="ok-msg">🔁 Загружен полный рецепт «${esc(t.title)}» (seed=${t.seed ?? "авто"}).</div>`
+      : `<div class="ok-msg">🧬 Параметры и seed=${t.seed ?? "авто"} загружены — введи новый текст!</div>`;
+  }
+
+  async function copyTrackRecipe(id) {
+    const t = cachedTracks.find(x => x.id === id);
+    if (!t) return;
+    const txt = JSON.stringify(t.recipe || t, null, 2);
+    try { await navigator.clipboard.writeText(txt); } catch (e) { window.prompt("JSON-рецепт:", txt); }
+    document.getElementById("musicGenStatus").innerHTML = '<div class="ok-msg">📋 JSON-рецепт скопирован в буфер!</div>';
+  }
+
+  async function revealTrackFile(id) {
+    try {
+      const resp = await fetch(`/api/music/tracks/${encodeURIComponent(id)}/reveal`, { method: "POST" });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        document.getElementById("musicGenStatus").innerHTML = `<div class="err-msg">❌ ${esc(data.detail || "Не удалось открыть папку")}</div>`;
+        return;
+      }
+      document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">📂 Файл открыт в папке: <code>${esc(data.path || "")}</code></div>`;
+    } catch (e) {
+      document.getElementById("musicGenStatus").innerHTML = `<div class="err-msg">❌ Ошибка: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function copyTrackPath(id) {
+    const t = cachedTracks.find(x => x.id === id);
+    if (!t) return;
+    const filePath = t.audio_path || t.audio_filename || "";
+    if (!filePath) return;
+    try { await navigator.clipboard.writeText(filePath); } catch (e) { window.prompt("Полный путь к файлу:", filePath); }
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">📎 Путь скопирован: <code>${esc(filePath)}</code></div>`;
+  }
+
+  function importRecipePrompt() {
+    const raw = window.prompt("Вставь JSON-рецепт трека:");
+    if (!raw || !raw.trim()) return;
+    try {
+      applyRecipeObject(JSON.parse(raw), true);
+      document.getElementById("musicGenStatus").innerHTML = '<div class="ok-msg">📥 Рецепт восстановлен!</div>';
+    } catch (e) {
+      document.getElementById("musicGenStatus").innerHTML = `<div class="err-msg">Ошибка JSON: ${esc(e.message)}</div>`;
+    }
+  }
+
+  // ==================== PRESETS, STATE, FOLDERS & MULTI-GRID DRAG/RESIZE ====================
+  function collectCurrentConfig() {
+    return {
+      title: document.getElementById("musicTitle").value,
+      prompt: document.getElementById("musicPrompt").value,
+      lyrics: document.getElementById("musicLyrics").value,
+      language: document.getElementById("musicLang").value,
+      duration_sec: parseFloat(document.getElementById("musicDur").value),
+      bpm: document.getElementById("musicBpm").value,
+      guidance_scale: document.getElementById("musicGuidance").value,
+      inference_steps: document.getElementById("musicSteps").value,
+      thinking: document.getElementById("musicThinking").checked,
+      seed: document.getElementById("musicSeed").value,
+      key_scale: document.getElementById("musicKeyScale").value,
+      time_signature: document.getElementById("musicTimeSig").value,
+      infer_method: document.getElementById("musicInferMethod").value,
+      shift: document.getElementById("musicShift").value,
+      audio_format: document.getElementById("musicFormat").value,
+    };
+  }
+
+  function scheduleSaveState() {
+    clearTimeout(saveStateTimer);
+    saveStateTimer = setTimeout(() => {
+      fetch("/api/studio/state", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ composer: collectCurrentConfig() }),
+      }).catch(() => {});
+    }, 450);
+  }
+
+  async function loadSavedState() {
+    const st = (await fetch("/api/studio/state").then(r => r.json())).state || {};
+    if (st.composer) applyRecipeObject(st.composer, true);
+    if (st.layout && typeof st.layout === "object") {
+      const migratedMode = (st.layout.uiVersion || 0) < 2 ? "focus" : (st.layout.workspaceMode || "focus");
+      uiPrefs = {
+        ...DEFAULT_UI_PREFS,
+        ...st.layout,
+        uiVersion: 2,
+        workspaceMode: migratedMode,
+        sizes: { ...(st.layout.sizes || {}) },
+      };
+      applyUiPrefs(false);
+    }
+  }
+
+  async function refreshPresets() {
+    const list = (await fetch("/api/studio/presets").then(r => r.json())).presets || [];
+    const host = document.getElementById("savedPresetsList");
+    host.innerHTML = list.length ? list.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);">
+        <strong>${esc(p.name)}</strong>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="secondary" style="padding:3px 8px;font-size:0.74rem;" onclick='applyPresetById("${esc(p.id)}")'>Применить</button>
+          <button type="button" class="danger" style="padding:3px 7px;font-size:0.74rem;" onclick='deletePreset("${esc(p.id)}")'>✕</button>
+        </div>
+      </div>`).join("") : "Пока нет сохранённых пресетов.";
+    window._savedPresets = list;
+  }
+
+  function applyPresetById(id) {
+    const p = (window._savedPresets || []).find(x => x.id === id);
+    if (!p) return;
+    applyRecipeObject(p.config || {}, true);
+    closeAllDrawers();
+    switchView("composer");
+    document.getElementById("musicGenStatus").innerHTML = `<div class="ok-msg">💾 Пресет «${esc(p.name)}» загружен!</div>`;
+  }
+
+  async function saveNamedPreset() {
+    const name = document.getElementById("newPresetName").value.trim();
+    if (!name) return;
+    await fetch("/api/studio/presets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, config: collectCurrentConfig() }),
+    });
+    document.getElementById("newPresetName").value = "";
+    await refreshPresets();
+  }
+
+  async function deletePreset(id) {
+    await fetch(`/api/studio/presets/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await refreshPresets();
+  }
+
+  async function openSetupDrawer() {
+    openDrawer("drawerSetup");
+    await refreshStatus();
+    await refreshFolders();
+  }
+
+  async function refreshFolders() {
+    const list = (await fetch("/api/storage/folders").then(r => r.json())).folders || [];
+    document.getElementById("storageFoldersList").innerHTML = list.map(f => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <strong>${esc(f.label)}</strong>
+          <div class="small">${f.file_count} файл. · ${f.size_mb} МБ</div>
+        </div>
+        <button type="button" class="ghost" onclick="openFolder('${esc(f.id)}')">📂 Открыть</button>
+      </div>`).join("");
+  }
+
+  async function openFolder(id) {
+    await fetch(`/api/storage/open/${encodeURIComponent(id)}`, { method: "POST" });
+  }
+
+  async function cleanTempStorage() {
+    const res = await fetch("/api/storage/clean-temp", { method: "POST" }).then(r => r.json());
+    document.getElementById("musicGenStatus").innerHTML =
+      `<div class="ok-msg">🧹 Удалено временных файлов: ${res.removed_files} (освобождено ${res.freed_mb} МБ).</div>`;
+    await refreshFolders();
+  }
+
+  function initBlockInteractions() {
+    const grid = document.getElementById("studioGrid");
+    let dragged = null;
+    let rzTimer = null;
+    const obs = new MutationObserver((muts) => {
+      if (isApplyingLayout || !document.body.classList.contains("multi-grid-mode")) return;
+      let changed = false;
+      for (const m of muts) {
+        const c = m.target;
+        if (!c.classList?.contains("block-card")) continue;
+        if (c.style.width || c.style.height) {
+          const r = c.getBoundingClientRect();
+          if (r.width >= 260 && r.height >= 200) {
+            c.classList.add("custom-sized");
+            uiPrefs.sizes[c.dataset.blockId] = { w: Math.round(r.width), h: Math.round(r.height) };
+            changed = true;
+          }
+        }
+      }
+      if (changed) { clearTimeout(rzTimer); rzTimer = setTimeout(persistUiPrefs, 300); }
+    });
+    grid.querySelectorAll(".block-card").forEach(card => {
+      obs.observe(card, { attributes: true, attributeFilter: ["style"] });
+      const handle = card.querySelector(".drag-handle");
+      if (handle) {
+        handle.addEventListener("mousedown", () => { card.draggable = true; });
+        handle.addEventListener("mouseup", () => { card.draggable = false; });
+      }
+      card.addEventListener("dragstart", () => { dragged = card; });
+      card.addEventListener("dragend", () => {
+        card.draggable = false;
+        grid.querySelectorAll(".drag-over").forEach(x => x.classList.remove("drag-over"));
+        dragged = null;
+      });
+      card.addEventListener("dragover", e => {
+        if (!dragged || dragged === card) return;
+        e.preventDefault();
+        card.classList.add("drag-over");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+      card.addEventListener("drop", e => {
+        if (!dragged || dragged === card) return;
+        e.preventDefault();
+        card.classList.remove("drag-over");
+        const all = [...grid.children];
+        if (all.indexOf(dragged) < all.indexOf(card)) card.after(dragged);
+        else card.before(dragged);
+        uiPrefs.order = [...grid.querySelectorAll(".block-card")].map(x => x.dataset.blockId);
+        persistUiPrefs();
+      });
+    });
+  }
+
+  // ==================== STUDIO WAVEFORM AUDIO PLAYER ====================
+  const _wavePeaksCache = new Map();
+  const _waveInstances = new Set();
+  const _waveDecodeQueue = [];
+  let _waveDecodingActive = 0;
+  let _waveAudioCtx = null;
+
+  function _getWaveAudioCtx() {
+    if (!_waveAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) _waveAudioCtx = new AC();
+    }
+    return _waveAudioCtx;
+  }
+
+  function _enqueueWaveDecode(src, onReady) {
+    if (_wavePeaksCache.has(src)) {
+      onReady(_wavePeaksCache.get(src));
+      return;
+    }
+    _waveDecodeQueue.push({ src, onReady });
+    _pumpWaveDecodeQueue();
+  }
+
+  async function _pumpWaveDecodeQueue() {
+    if (_waveDecodingActive >= 2 || !_waveDecodeQueue.length) return;
+    const job = _waveDecodeQueue.shift();
+    if (!job) return;
+    if (_wavePeaksCache.has(job.src)) {
+      job.onReady(_wavePeaksCache.get(job.src));
+      _pumpWaveDecodeQueue();
+      return;
+    }
+    _waveDecodingActive++;
+    try {
+      const ctx = _getWaveAudioCtx();
+      if (!ctx) return;
+      const resp = await fetch(job.src);
+      if (!resp.ok) return;
+      const buf = await resp.arrayBuffer();
+      const audioBuf = await ctx.decodeAudioData(buf.slice(0));
+      const ch0 = audioBuf.getChannelData(0);
+      const ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
+      const bars = 150;
+      const blockSize = Math.max(1, Math.floor(ch0.length / bars));
+      const peaks = new Float32Array(bars);
+      let maxPeak = 0.001;
+      for (let i = 0; i < bars; i++) {
+        const start = i * blockSize;
+        const end = Math.min(ch0.length, start + blockSize);
+        const step = Math.max(1, Math.floor((end - start) / 64));
+        let sumSq = 0;
+        let cnt = 0;
+        let peak = 0;
+        for (let j = start; j < end; j += step) {
+          let v = Math.abs(ch0[j]);
+          if (ch1) v = Math.max(v, Math.abs(ch1[j]));
+          if (v > peak) peak = v;
+          sumSq += v * v;
+          cnt++;
+        }
+        const rms = cnt ? Math.sqrt(sumSq / cnt) : 0;
+        const val = peak * 0.65 + rms * 0.35;
+        peaks[i] = val;
+        if (val > maxPeak) maxPeak = val;
+      }
+      for (let i = 0; i < bars; i++) {
+        peaks[i] = Math.max(0.06, Math.min(1, peaks[i] / maxPeak));
+      }
+      const entry = { peaks, duration: audioBuf.duration };
+      _wavePeaksCache.set(job.src, entry);
+      job.onReady(entry);
+    } catch (e) {
+    } finally {
+      _waveDecodingActive--;
+      _pumpWaveDecodeQueue();
+    }
+  }
+
+  function _pauseOtherWavePlayers(exceptAudio) {
+    _waveInstances.forEach(inst => {
+      if (inst.audio && inst.audio !== exceptAudio && !inst.audio.paused) {
+        inst.audio.pause();
+      }
+    });
+  }
+
+  const _waveIntersectionObs = ("IntersectionObserver" in window)
+    ? new IntersectionObserver((entries) => {
+        for (const ent of entries) {
+          if (ent.isIntersecting && ent.target._waveStartDecode) {
+            ent.target._waveStartDecode();
+            _waveIntersectionObs.unobserve(ent.target);
+          }
+        }
+      }, { rootMargin: "220px" })
+    : null;
+
+  function mountWavePlayer(container, { audioEl = null, src = "", durationHint = 0 } = {}) {
+    if (!container || !src) return;
+    if (container._waveInst) {
+      container._waveInst.destroy();
+      container._waveInst = null;
+    }
+
+    const audio = audioEl || document.createElement("audio");
+    audio.preload = "metadata";
+    if (audio.getAttribute("src") !== src) audio.src = src;
+
+    const root = document.createElement("div");
+    root.className = "wave-player";
+    root.innerHTML = `
+      <div class="wp-main">
+        <button type="button" class="wp-play" title="Воспроизвести / Пауза">▶</button>
+        <div class="wp-wave-wrap" title="Кликни или потяни в любое место волны — воспроизведение сразу пойдёт оттуда">
+          <canvas class="wp-canvas"></canvas>
+          <div class="wp-hover-tip">0:00</div>
+        </div>
+      </div>
+      <div class="wp-controls">
+        <span class="wp-time">0:00 / ${durationHint > 0 ? formatMinSec(durationHint) : "--:--"}</span>
+        <div class="wp-right">
+          <button type="button" class="wp-mini-btn wp-rate" title="Скорость воспроизведения">1×</button>
+          <button type="button" class="wp-mini-btn wp-mute" title="Звук вкл/выкл">🔊</button>
+          <input type="range" class="wp-vol" min="0" max="1" step="0.05" value="${audio.volume ?? 1}" title="Громкость" />
+        </div>
+      </div>`;
+
+    container.innerHTML = "";
+    container.appendChild(root);
+    if (!audioEl) {
+      audio.style.display = "none";
+      root.appendChild(audio);
+    }
+
+    const playBtn = root.querySelector(".wp-play");
+    const waveWrap = root.querySelector(".wp-wave-wrap");
+    const canvas = root.querySelector(".wp-canvas");
+    const hoverTip = root.querySelector(".wp-hover-tip");
+    const timeEl = root.querySelector(".wp-time");
+    const rateBtn = root.querySelector(".wp-rate");
+    const muteBtn = root.querySelector(".wp-mute");
+    const volInp = root.querySelector(".wp-vol");
+
+    let peaks = null;
+    let decodedDur = Number(durationHint) || 0;
+    let hoverRatio = null;
+    let isDragging = false;
+    let dragRatio = null;
+    let pendingSeekRatio = null;
+    let rafId = null;
+    let destroyed = false;
+    const rates = [1, 1.25, 1.5, 0.75];
+    let rateIdx = 0;
+
+    const placeholderPeaks = new Float32Array(120);
+    for (let i = 0; i < 120; i++) {
+      placeholderPeaks[i] = 0.22 + 0.35 * Math.abs(Math.sin(i * 0.23) * Math.cos(i * 0.09));
+    }
+
+    const getDuration = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+      return decodedDur > 0 ? decodedDur : 0;
+    };
+
+    const getProgress = () => {
+      if (isDragging && dragRatio !== null) return dragRatio;
+      const d = getDuration();
+      if (!d) return 0;
+      return Math.max(0, Math.min(1, (audio.currentTime || 0) / d));
+    };
+
+    const updateTimeLabel = () => {
+      const d = getDuration();
+      const cur = (isDragging && dragRatio !== null && d) ? dragRatio * d : (audio.currentTime || 0);
+      timeEl.textContent = `${formatMinSec(cur)} / ${d > 0 ? formatMinSec(d) : "--:--"}`;
+    };
+
+    const draw = () => {
+      if (destroyed) return;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(10, Math.floor(rect.width));
+      const h = Math.max(10, Math.floor(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const isLight = document.body.classList.contains("theme-light");
+      const arr = peaks || placeholderPeaks;
+      const n = arr.length;
+      const prog = getProgress();
+      const gap = 1.5;
+      const barW = Math.max(1.5, (w - gap * (n - 1)) / n);
+      const midY = h * 0.5;
+      const maxBarH = h * 0.88;
+
+      const playedGrad = ctx.createLinearGradient(0, 0, w, 0);
+      playedGrad.addColorStop(0, isLight ? "#6b5cb8" : "#8b7ae0");
+      playedGrad.addColorStop(1, isLight ? "#5566c9" : "#6c7ee1");
+      const unplayedColor = peaks
+        ? (isLight ? "rgba(58, 64, 77, 0.22)" : "rgba(148, 163, 184, 0.27)")
+        : (isLight ? "rgba(58, 64, 77, 0.12)" : "rgba(148, 163, 184, 0.14)");
+      const hoverColor = isLight ? "rgba(107, 92, 184, 0.42)" : "rgba(139, 122, 224, 0.48)";
+
+      for (let i = 0; i < n; i++) {
+        const x = i * (barW + gap);
+        const ratio = (i + 0.5) / n;
+        const bh = Math.max(3, arr[i] * maxBarH);
+        const y = midY - bh / 2;
+        if (ratio <= prog) {
+          ctx.fillStyle = playedGrad;
+        } else if (hoverRatio !== null && ratio <= hoverRatio) {
+          ctx.fillStyle = hoverColor;
+        } else {
+          ctx.fillStyle = unplayedColor;
+        }
+        const r = Math.min(barW * 0.5, 2);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, r);
+        else ctx.rect(x, y, barW, bh);
+        ctx.fill();
+      }
+
+      if (prog > 0 || !audio.paused) {
+        const px = Math.max(1, Math.min(w - 1, prog * w));
+        ctx.fillStyle = isLight ? "#1f232b" : "#eceef2";
+        ctx.fillRect(px - 1, 2, 2, h - 4);
+      }
+
+      if (hoverRatio !== null && !isDragging) {
+        const hx = Math.max(0, Math.min(w, hoverRatio * w));
+        ctx.fillStyle = isLight ? "rgba(31, 35, 43, 0.35)" : "rgba(236, 238, 242, 0.42)";
+        ctx.fillRect(hx - 0.5, 0, 1, h);
+      }
+      ctx.restore();
+    };
+
+    const tick = () => {
+      if (destroyed) return;
+      updateTimeLabel();
+      draw();
+      if (!audio.paused && !audio.ended) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const seekAndPlay = (ratio, shouldPlay = true) => {
+      const clamped = Math.max(0, Math.min(0.998, ratio));
+      if (shouldPlay) _pauseOtherWavePlayers(audio);
+      if (audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = clamped * audio.duration;
+        pendingSeekRatio = null;
+        if (shouldPlay) audio.play().catch(() => {});
+        updateTimeLabel();
+        draw();
+      } else {
+        pendingSeekRatio = clamped;
+        audio.load();
+        if (shouldPlay) audio.play().catch(() => {});
+      }
+    };
+
+    const ratioFromEvent = (e) => {
+      const rect = waveWrap.getBoundingClientRect();
+      if (!rect.width) return 0;
+      return Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    };
+
+    playBtn.onclick = () => {
+      if (audio.paused) {
+        _pauseOtherWavePlayers(audio);
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    };
+
+    waveWrap.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { waveWrap.setPointerCapture(e.pointerId); } catch (err) {}
+      isDragging = true;
+      dragRatio = ratioFromEvent(e);
+      hoverRatio = dragRatio;
+      seekAndPlay(dragRatio, true);
+    });
+
+    waveWrap.addEventListener("pointermove", (e) => {
+      const r = ratioFromEvent(e);
+      hoverRatio = r;
+      const d = getDuration();
+      if (d > 0) {
+        hoverTip.textContent = formatMinSec(r * d);
+        hoverTip.style.left = `${Math.max(18, Math.min(waveWrap.clientWidth - 18, r * waveWrap.clientWidth))}px`;
+        hoverTip.style.display = "block";
+      }
+      if (isDragging) {
+        dragRatio = r;
+        if (audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = Math.max(0, Math.min(audio.duration - 0.1, r * audio.duration));
+        }
+        updateTimeLabel();
+      }
+      draw();
+    });
+
+    const endDrag = (e) => {
+      if (!isDragging) return;
+      const r = ratioFromEvent(e);
+      isDragging = false;
+      dragRatio = null;
+      seekAndPlay(r, true);
+    };
+    waveWrap.addEventListener("pointerup", endDrag);
+    waveWrap.addEventListener("pointercancel", () => { isDragging = false; dragRatio = null; draw(); });
+    waveWrap.addEventListener("pointerleave", () => {
+      if (!isDragging) {
+        hoverRatio = null;
+        hoverTip.style.display = "none";
+        draw();
+      }
+    });
+
+    rateBtn.onclick = () => {
+      rateIdx = (rateIdx + 1) % rates.length;
+      audio.playbackRate = rates[rateIdx];
+      rateBtn.textContent = `${rates[rateIdx]}×`;
+    };
+
+    muteBtn.onclick = () => {
+      audio.muted = !audio.muted;
+      muteBtn.textContent = (audio.muted || audio.volume === 0) ? "🔇" : "🔊";
+    };
+
+    volInp.oninput = () => {
+      audio.volume = Number(volInp.value);
+      audio.muted = audio.volume === 0;
+      muteBtn.textContent = (audio.muted || audio.volume === 0) ? "🔇" : "🔊";
+    };
+
+    const onPlay = () => {
+      playBtn.textContent = "⏸";
+      root.classList.add("playing");
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+    const onPause = () => {
+      playBtn.textContent = "▶";
+      root.classList.remove("playing");
+      updateTimeLabel();
+      draw();
+    };
+    const onLoadedMeta = () => {
+      if (pendingSeekRatio !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = pendingSeekRatio * audio.duration;
+        pendingSeekRatio = null;
+      }
+      updateTimeLabel();
+      draw();
+    };
+    const onTimeUpdate = () => {
+      if (!rafId && !isDragging) {
+        updateTimeLabel();
+        draw();
+      }
+    };
+
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onPause);
+    audio.addEventListener("loadedmetadata", onLoadedMeta);
+    audio.addEventListener("canplay", onLoadedMeta);
+    audio.addEventListener("timeupdate", onTimeUpdate);
+
+    let decodeStarted = false;
+    const startDecode = () => {
+      if (decodeStarted) return;
+      decodeStarted = true;
+      _enqueueWaveDecode(src, (entry) => {
+        if (destroyed) return;
+        peaks = entry.peaks;
+        if (entry.duration > 0) decodedDur = entry.duration;
+        updateTimeLabel();
+        draw();
+      });
+    };
+    root._waveStartDecode = startDecode;
+    if (_wavePeaksCache.has(src)) {
+      startDecode();
+    } else if (_waveIntersectionObs) {
+      _waveIntersectionObs.observe(root);
+    } else {
+      startDecode();
+    }
+
+    const inst = {
+      audio,
+      draw() {
+        draw();
+        if (!decodeStarted && canvas.getBoundingClientRect().width > 20) startDecode();
+      },
+      destroy() {
+        destroyed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (_waveIntersectionObs) _waveIntersectionObs.unobserve(root);
+        audio.removeEventListener("play", onPlay);
+        audio.removeEventListener("pause", onPause);
+        audio.removeEventListener("ended", onPause);
+        audio.removeEventListener("loadedmetadata", onLoadedMeta);
+        audio.removeEventListener("canplay", onLoadedMeta);
+        audio.removeEventListener("timeupdate", onTimeUpdate);
+        _waveInstances.delete(inst);
+      },
+    };
+    _waveInstances.add(inst);
+    container._waveInst = inst;
+    requestAnimationFrame(draw);
+    return inst;
+  }
+
+  function upgradeWavePlayers(rootEl = document) {
+    rootEl.querySelectorAll(".wave-player-slot[data-audio-src]").forEach(slot => {
+      const src = slot.getAttribute("data-audio-src");
+      const dur = parseFloat(slot.getAttribute("data-duration") || "0") || 0;
+      if (src) mountWavePlayer(slot, { src, durationHint: dur });
+    });
+  }
+
+  window.redrawAllWavePlayers = () => {
+    _waveInstances.forEach(inst => inst.draw());
+  };
+  window.addEventListener("resize", () => {
+    if (window.redrawAllWavePlayers) window.redrawAllWavePlayers();
+  });
+
+  async function refreshAll() {
+    await Promise.all([refreshStatus(), refreshTracks(), refreshPresets()]);
+  }
+
+  (async function boot() {
+    loadLocalUiPrefs();
+    applyUiPrefs(false);
+    initBlockInteractions();
+    updateQuickParamsPill();
+    await Promise.all([loadStyles(), refreshAll()]);
+    await loadSavedState();
+    await pollActivity();
+    setInterval(pollActivity, 2500);
+  })();
+</script>
+</body>
+</html>

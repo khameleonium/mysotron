@@ -1,0 +1,21 @@
+# Mysotrot — Standalone Local AI Music Studio Configuration
+app:
+  host: "127.0.0.1"
+  port: 8777
+  portable_mode: true
+  data_dir: "data"
+  models_dir: "models"
+  auto_open_browser: true
+
+acestep:
+  host: "127.0.0.1"
+  port: 8001
+  config_path: "acestep-v15-turbo"
+  install_dir: "data/ace-step"
+  checkpoints_dir: "models/ace-step"
+  dtype: "bfloat16"
+
+ollama:
+  # Optional: used only for the "AI Lyricist" button and auto-unloading LLMs before generation
+  base_url: "http://127.0.0.1:11434"
+  default_model: "gemma4-local"
