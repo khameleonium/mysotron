@@ -82,6 +82,10 @@ class ActivityTracker:
     def register_cancel_hook(self, task_id: str, hook: Callable[[], Any]) -> None:
         self._cancel_hooks.setdefault(task_id, []).append(hook)
 
+    def is_cancelled(self, task_id: str) -> bool:
+        item = self._items.get(task_id)
+        return bool(item and item.status == "cancelled")
+
     def update(
         self,
         task_id: str,
@@ -89,6 +93,7 @@ class ActivityTracker:
         detail: str | None = None,
         progress_pct: float | None = None,
         title: str | None = None,
+        result_ref: str | None = None,
     ) -> None:
         item = self._items.get(task_id)
         if not item or item.status != "running":
@@ -99,6 +104,8 @@ class ActivityTracker:
             item.progress_pct = round(max(0.0, min(100.0, float(progress_pct))), 1)
         if title is not None:
             item.title = title
+        if result_ref is not None:
+            item.result_ref = result_ref
         item.updated_at = time.time()
 
     def succeed(self, task_id: str, *, detail: str = "", result_ref: str = "") -> None:
